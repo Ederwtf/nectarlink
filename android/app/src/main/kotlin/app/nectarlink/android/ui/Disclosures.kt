@@ -26,6 +26,7 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.notifications.NotificationListener
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -226,6 +227,7 @@ object Disclosures {
 fun DisclosureHost(current: Disclosures.Ask) {
     val context = LocalContext.current
     AlertDialog(
+        containerColor = glassModalContainerColor(),
         onDismissRequest = { Disclosures.answer(context, current, continued = false) },
         title = { Text(stringResource(current.kinds.first().title)) },
         text = {

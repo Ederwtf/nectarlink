@@ -262,7 +262,7 @@ internal fun HomeCardFrame(
             cornerRadius = HOME_CARD_RADIUS,
             isGlass = isGlass,
             baseColor = baseColor,
-            outlineColor = if (isGlass) scheme.outlineVariant else hiveEdge,
+            outlineColor = hiveEdge,
         )
         .then(
             if (editing) {

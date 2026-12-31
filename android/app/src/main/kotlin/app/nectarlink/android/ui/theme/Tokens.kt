@@ -25,6 +25,22 @@ data class Palette(
     val outlineVariant: Color,
 )
 
+/** Glass's own surfaces, the same whatever the accent. */
+@Immutable
+data class Neutrals(
+    val secondaryContainer: Color,
+    val onSecondaryContainer: Color,
+    val surface: Color,
+    val surfaceContainerLow: Color,
+    val surfaceContainer: Color,
+    val surfaceContainerHigh: Color,
+    val surfaceContainerHighest: Color,
+    val onSurface: Color,
+    val onSurfaceVariant: Color,
+    val outline: Color,
+    val outlineVariant: Color,
+)
+
 /** A Bloom color preset: its seed swatch and light and dark palettes. */
 @Immutable
 data class Seed(val color: Color, val light: Palette, val dark: Palette)
@@ -259,6 +275,59 @@ object Tokens {
         outline = Color(0xFF7E8084),
         outlineVariant = Color(0xFF26272A),
     )
+
+    val glassLight = Neutrals(
+        secondaryContainer = Color(0xFFE4E4EA),
+        onSecondaryContainer = Color(0xFF1A1A1E),
+        surface = Color(0xFFF2F2F7),
+        surfaceContainerLow = Color(0xFFF2F2F7),
+        surfaceContainer = Color(0xFFFFFFFF),
+        surfaceContainerHigh = Color(0xFFE9E9EF),
+        surfaceContainerHighest = Color(0xFFDFDFE6),
+        onSurface = Color(0xFF111114),
+        onSurfaceVariant = Color(0xFF5A5A62),
+        outline = Color(0xFF82828A),
+        outlineVariant = Color(0xFFD6D6DC),
+    )
+
+    val glassDark = Neutrals(
+        secondaryContainer = Color(0xFF34343A),
+        onSecondaryContainer = Color(0xFFF2F2F6),
+        surface = Color(0xFF111113),
+        surfaceContainerLow = Color(0xFF111113),
+        surfaceContainer = Color(0xFF1D1D20),
+        surfaceContainerHigh = Color(0xFF29292D),
+        surfaceContainerHighest = Color(0xFF36363B),
+        onSurface = Color(0xFFF4F4F7),
+        onSurfaceVariant = Color(0xFFABABB4),
+        outline = Color(0xFF8E8E97),
+        outlineVariant = Color(0xFF38383D),
+    )
+
+    val glassBlack = Neutrals(
+        secondaryContainer = Color(0xFF2A2A2F),
+        onSecondaryContainer = Color(0xFFF2F2F6),
+        surface = Color(0xFF000000),
+        surfaceContainerLow = Color(0xFF000000),
+        surfaceContainer = Color(0xFF151517),
+        surfaceContainerHigh = Color(0xFF202023),
+        surfaceContainerHighest = Color(0xFF2D2D32),
+        onSurface = Color(0xFFF4F4F7),
+        onSurfaceVariant = Color(0xFFABABB4),
+        outline = Color(0xFF8E8E97),
+        outlineVariant = Color(0xFF303035),
+    )
+
+    // The glass itself (themes.glass.material): how opaque it is, and its lines.
+    const val GLASS_BAR_LIGHT = 0.72f
+    const val GLASS_BAR_DARK = 0.7f
+    const val GLASS_EDGE_LIGHT = 0.7f
+    const val GLASS_EDGE_DARK = 0.14f
+    const val GLASS_LINE_LIGHT = 0.07f
+    const val GLASS_LINE_DARK = 0.32f
+    const val GLASS_SCRIM_LIGHT = 0.28f
+    const val GLASS_SCRIM_DARK = 0.5f
+    const val GLASS_BLUR_DP = 24f
 
     val hiveWax = Palette(
         primary = Color(0xFF8A5100),

@@ -114,7 +114,7 @@ internal fun PermissionsSetupCard(
                 cornerRadius = HOME_CARD_RADIUS,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
+                outlineColor = hiveAmoledEdge(),
             )
             // Same insets as Home's cards, so titles and right edges line up.
             .padding(horizontal = 18.dp, vertical = 14.dp),

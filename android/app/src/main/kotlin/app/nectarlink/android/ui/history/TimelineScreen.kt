@@ -283,6 +283,7 @@ internal fun TimelineScreen(
             title = stringResource(R.string.timeline_clear_title),
             text = stringResource(R.string.timeline_clear_text),
             confirm = stringResource(R.string.data_action_clear),
+            destructive = true,
             onConfirm = {
                 askClear = false
                 source.clear()

@@ -81,6 +81,7 @@ import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.bentoWell
 import app.nectarlink.android.ui.theme.glassModalContainerColor
+import app.nectarlink.android.ui.theme.glassModalScrimColor
 import kotlinx.coroutines.launch
 
 /** A feature's card, its words read once. */
@@ -373,6 +374,7 @@ fun FeaturesGuideScreen(
             onDismissRequest = { activeLearnMoreId = null },
             sheetState = sheetState,
             containerColor = glassModalContainerColor(),
+            scrimColor = glassModalScrimColor(),
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             FeatureLearnMoreSheetContent(

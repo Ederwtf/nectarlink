@@ -45,7 +45,7 @@ val PAGE_MAX_WIDTH: Dp = 720.dp
 @Composable
 fun cardRadius(): Dp = when {
     LocalGraphiteTheme.current -> 4.dp
-    LocalGlassTheme.current -> 24.dp
+    LocalGlassTheme.current -> 22.dp
     LocalHiveTheme.current -> 18.dp
     else -> 20.dp
 }
@@ -80,10 +80,10 @@ fun segmentShape(index: Int, count: Int): Shape =
         SegmentedButtonDefaults.itemShape(index, count)
     }
 
-/** The line around a card: Graphite's cards share the page's colour and are seen by it. */
+/** The line around a card: Graphite's cards share the page's colour and are seen by it; Glass's by their fill. */
 @Composable
 fun cardLine(): Color =
-    if (LocalGraphiteTheme.current || LocalGlassTheme.current) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge()
+    if (LocalGraphiteTheme.current) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge()
 
 /** [cardLine] as a border, or none where a card is seen by its fill. */
 @Composable
@@ -115,6 +115,11 @@ fun tileColor(): Color {
         else -> scheme.secondaryContainer
     }
 }
+
+/** A card on a sheet: a sheet is as light as a card on the page in Glass, so it takes the next step. */
+@Composable
+fun sheetCardColor(): Color =
+    if (LocalGlassTheme.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
 
 @Composable
 fun onTileColor(): Color = MaterialTheme.colorScheme.onSurface

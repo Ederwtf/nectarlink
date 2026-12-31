@@ -225,8 +225,8 @@ private fun ThemeTiles(selected: String, onSelect: (String) -> Unit) {
             Tokens.graphitePaper.let { listOf(it.surface, it.surfaceContainerHighest, it.primary) },
         ),
         Triple("hive", stringResource(R.string.theme_hive), listOf(hive.surface, hive.surfaceContainer, hive.primary)),
-        // Glass is a name, the same in every language, and has no palette of its own to take these from.
-        Triple("glass", "Glass", listOf(Color(0xFFDCE6F2), Color(0xFFC6D4E6), Color(0xFF3D5A80))),
+        // Glass is a name, the same in every language. Its button is the accent in use.
+        Triple("glass", "Glass", Tokens.glassLight.let { listOf(it.surface, it.surfaceContainer, honey.primary) }),
     )
     val label = stringResource(R.string.settings_theme)
     Column(
@@ -479,6 +479,7 @@ internal fun StoragePage(env: SettingsEnv) {
                 title = stringResource(R.string.data_desk_tasks_clear_title),
                 text = stringResource(R.string.data_desk_tasks_clear_text),
                 confirm = stringResource(R.string.data_action_clear),
+                destructive = true,
                 onConfirm = {
                     askTasks = false
                     deskTasks.clear()
@@ -491,6 +492,7 @@ internal fun StoragePage(env: SettingsEnv) {
                 title = stringResource(R.string.clipboard_clear_title),
                 text = stringResource(R.string.clipboard_clear_text),
                 confirm = stringResource(R.string.data_action_clear),
+                destructive = true,
                 onConfirm = {
                     askClipboard = false
                     env.onClearClipboardHistory()
@@ -503,6 +505,7 @@ internal fun StoragePage(env: SettingsEnv) {
                 title = stringResource(R.string.timeline_clear_title),
                 text = stringResource(R.string.timeline_clear_text),
                 confirm = stringResource(R.string.data_action_clear),
+                destructive = true,
                 onConfirm = {
                     askTimeline = false
                     env.onClearTimeline()

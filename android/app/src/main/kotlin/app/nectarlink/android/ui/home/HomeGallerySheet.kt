@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.sheetCardColor
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 
@@ -193,7 +194,7 @@ private fun GalleryAddRow(
     }
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = scheme.surfaceContainer,
+        color = sheetCardColor(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -318,7 +319,7 @@ internal fun GalleryEditorRow(
     val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = scheme.surfaceContainer,
+        color = sheetCardColor(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

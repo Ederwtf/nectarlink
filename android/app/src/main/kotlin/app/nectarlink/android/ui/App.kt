@@ -31,6 +31,7 @@ import app.nectarlink.android.ui.settings.importLink
 import app.nectarlink.android.ui.settings.updateLink
 import app.nectarlink.android.ui.settings.wifiLinkFor
 import app.nectarlink.android.ui.theme.Appearance
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.walkthrough.resolveStartupWalkthrough
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -169,6 +170,7 @@ internal fun App(
 
     state.queueFullNotice?.let { notice ->
         androidx.compose.material3.AlertDialog(
+            containerColor = glassModalContainerColor(),
             onDismissRequest = core::dismissQueueFullNotice,
             title = { Text(notice.title) },
             text = { Text(notice.message) },

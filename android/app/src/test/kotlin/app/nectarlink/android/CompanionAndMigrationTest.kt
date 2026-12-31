@@ -92,8 +92,8 @@ class CompanionAndMigrationTest {
     }
 
     @Test
-    fun `a new install starts with Bloom and a phone that used the app before keeps Graphite`() {
-        assertEquals("bloom", Preferences.firstTheme(usedBefore = false))
+    fun `a new install starts with Glass and a phone that used the app before keeps Graphite`() {
+        assertEquals("glass", Preferences.firstTheme(usedBefore = false))
         assertEquals("graphite", Preferences.firstTheme(usedBefore = true))
     }
 
@@ -105,7 +105,7 @@ class CompanionAndMigrationTest {
             seed = "cyberpunk",
             dynamicColor = false,
         )
-        assertEquals("bloom", legacy.theme)
+        assertEquals("glass", legacy.theme)
         assertEquals("system", legacy.mode)
         assertEquals(Tokens.DEFAULT_SEED, legacy.seed)
         assertFalse(legacy.dynamicColor)
@@ -113,7 +113,7 @@ class CompanionAndMigrationTest {
         val empty = Preferences.sanitizeAppearance(
             Appearance(theme = "", mode = "", seed = "", dynamicColor = true),
         )
-        assertEquals("bloom", empty.theme)
+        assertEquals("glass", empty.theme)
         assertEquals("system", empty.mode)
         assertEquals(Tokens.DEFAULT_SEED, empty.seed)
         assertTrue(empty.dynamicColor)

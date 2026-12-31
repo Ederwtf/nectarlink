@@ -212,14 +212,12 @@ internal fun MainRoute(
                 }
             }
             // Over the page but under a message, which the dock's own fade would wash over.
-            if (!isGlass) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = dockShown,
-                    enter = if (reducedMotion) EnterTransition.None else fadeIn(Motion.fade()),
-                    exit = if (reducedMotion) ExitTransition.None else fadeOut(Motion.fade(Motion.FAST)),
-                    modifier = Modifier.fillMaxSize().wrapContentHeight(Alignment.Bottom),
-                ) { DockFade(page) }
-            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = dockShown,
+                enter = if (reducedMotion) EnterTransition.None else fadeIn(Motion.fade()),
+                exit = if (reducedMotion) ExitTransition.None else fadeOut(Motion.fade(Motion.FAST)),
+                modifier = Modifier.fillMaxSize().wrapContentHeight(Alignment.Bottom),
+            ) { DockFade(page) }
         }
     }
 }

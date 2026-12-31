@@ -29,6 +29,7 @@ import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.settings.AdaptiveChoice
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.core.PcDisplay
 import kotlinx.coroutines.flow.map
 
@@ -80,6 +81,7 @@ internal fun PcMirrorQualityPicker(
     var requestedFrameRate by rememberSaveable(frameRate) { mutableIntStateOf(frameRate) }
     val pendingFrameRate = rememberScreenFrameRates().effective(requestedFrameRate)
     AlertDialog(
+        containerColor = glassModalContainerColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(horizontal = 16.dp).width(420.dp),
         properties = DialogProperties(usePlatformDefaultWidth = false),

@@ -124,6 +124,7 @@ import app.nectarlink.android.ui.remote.pages.Runs
 import app.nectarlink.android.ui.remote.pages.ScreenEditing
 import app.nectarlink.android.ui.remote.pages.rememberScreenButtons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
 import app.nectarlink.core.PenSample
@@ -1241,6 +1242,7 @@ internal fun PcMirrorView(
 
     if (showScreenPicker && showScreens) {
         AlertDialog(
+            containerColor = glassModalContainerColor(),
             onDismissRequest = { showScreenPicker = false },
             title = { Text(switchMonitorLabel) },
             text = {

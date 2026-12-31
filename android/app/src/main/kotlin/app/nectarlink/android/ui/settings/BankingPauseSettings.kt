@@ -60,6 +60,7 @@ import app.nectarlink.android.banking.BankingServiceChoices
 import app.nectarlink.android.banking.OpenWithPauseActivity
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.Preferences
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -281,6 +282,7 @@ private fun OtherAccessibilityAccess(paused: Boolean) {
     }
     var selected by remember { mutableStateOf(saved) }
     AlertDialog(
+        containerColor = glassModalContainerColor(),
         onDismissRequest = { picking = false },
         title = { Text(stringResource(R.string.banking_other_accessibility_title)) },
         text = {
@@ -368,6 +370,7 @@ private fun AppPicker(initial: Set<String>, onDone: (Set<String>) -> Unit, onCan
     var query by remember { mutableStateOf("") }
     val shown = apps.orEmpty().filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
     AlertDialog(
+        containerColor = glassModalContainerColor(),
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.banking_pick_title)) },
         text = {

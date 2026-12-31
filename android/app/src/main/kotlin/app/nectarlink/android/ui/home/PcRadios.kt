@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.core.DeckState
 
 /**
@@ -77,6 +78,7 @@ internal fun PcRadioSwitches(
     }
     if (askWifiOff) {
         AlertDialog(
+            containerColor = glassModalContainerColor(),
             onDismissRequest = { askWifiOff = false },
             title = { Text(stringResource(R.string.pc_radio_wifi_off_title, pcName)) },
             text = { Text(stringResource(R.string.pc_radio_wifi_off_text)) },

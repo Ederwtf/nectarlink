@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -65,9 +64,10 @@ fun Modifier.glassBackdropSource(backdrop: GlassBackdrop, enabled: Boolean): Mod
     }
 
 /**
- * A floating Liquid Glass surface: the backdrop behind it, lightly frosted and bent
- * toward the rim like a lens, with a specular edge and a tint that keeps text readable.
- * Falls back to [fallbackColor] where the shader isn't available or [enabled] is false.
+ * Glass for a control that floats: what's behind it blurred, bent a little toward the rim like a
+ * lens, under a [tint] that keeps text readable over anything (`themes.glass.material`), with a
+ * bright edge of one strength all round. It is [solidColor] where the shader isn't available
+ * (Android 12 and older) or [enabled] is false.
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -75,9 +75,8 @@ fun Modifier.liquidGlass(
     enabled: Boolean,
     cornerRadius: Dp,
     tint: Color,
-    fallbackColor: Color,
-    rimColor: Color,
-    dark: Boolean,
+    solidColor: Color,
+    edgeColor: Color,
 ): Modifier {
     val shaderActive = enabled && backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val origin = remember { mutableStateOf(Offset.Zero) }
@@ -85,9 +84,14 @@ fun Modifier.liquidGlass(
         .then(if (shaderActive) Modifier.onGloballyPositioned { origin.value = it.positionInRoot() } else Modifier)
         .drawWithCache {
             val r = cornerRadius.toPx().coerceAtMost(size.minDimension / 2f)
-            val cr = CornerRadius(r, r)
-            val path = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, cr)) }
-            val stroke = Stroke(width = 1.dp.toPx())
+            val path = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r, r))) }
+            // Inside the edge, so the line isn't half cut off.
+            val line = 1.dp.toPx()
+            val inner = (r - line / 2f).coerceAtLeast(0f)
+            val rim = Path().apply {
+                addRoundRect(RoundRect(line / 2f, line / 2f, size.width - line / 2f, size.height - line / 2f, CornerRadius(inner, inner)))
+            }
+            val stroke = Stroke(width = line)
             val glassLayer = if (shaderActive) {
                 obtainGraphicsLayer().also {
                     it.renderEffect = Lens.effect(
@@ -96,20 +100,12 @@ fun Modifier.liquidGlass(
                         radius = r,
                         band = (r * 0.9f).coerceAtLeast(12.dp.toPx()),
                         bend = 9.dp.toPx(),
-                        frost = 2.dp.toPx(),
+                        blur = Tokens.GLASS_BLUR_DP.dp.toPx() / 2f,
                     ).asComposeRenderEffect()
                 }
             } else {
                 null
             }
-            // Light from the top left: the rim catches it there and fades toward the far corner.
-            val rim = Brush.linearGradient(
-                0f to rimColor.copy(alpha = if (dark) 0.42f else 0.75f),
-                0.45f to rimColor.copy(alpha = if (dark) 0.10f else 0.18f),
-                1f to rimColor.copy(alpha = if (dark) 0.22f else 0.35f),
-                start = Offset.Zero,
-                end = Offset(size.width, size.height),
-            )
             onDrawBehind {
                 if (glassLayer != null && backdrop != null && backdrop.recorded) {
                     val dx = backdrop.origin.x - origin.value.x
@@ -120,9 +116,9 @@ fun Modifier.liquidGlass(
                     clipPath(path) { drawLayer(glassLayer) }
                     drawPath(path, tint)
                 } else {
-                    drawPath(path, fallbackColor)
+                    drawPath(path, solidColor)
                 }
-                drawPath(path, rim, style = stroke)
+                drawPath(rim, edgeColor, style = stroke)
             }
         }
 }
@@ -131,8 +127,8 @@ fun Modifier.liquidGlass(
 private object Lens {
     // Signed distance to the rounded rectangle gives each pixel its distance from the rim
     // and the rim's outward normal. Inside a band along the rim the backdrop is sampled
-    // further in, so it appears magnified and bent the way thick glass bends light, and a
-    // specular term brightens the rim where it faces the light.
+    // further in, so it appears magnified and bent the way thick glass bends light. No light is
+    // painted on: what's behind it is all there is to see.
     private const val AGSL = """
         uniform shader content;
         uniform float2 size;
@@ -149,14 +145,11 @@ private object Lens {
             float len = length(outward);
             float2 n = len > 0.0001 ? outward / len : float2(0.0, 0.0);
             float shape = edge * edge * edge;
-            half4 col = content.eval(p - n * shape * bend);
-            float light = clamp(dot(n, normalize(float2(-0.55, -0.84))), 0.0, 1.0);
-            col.rgb += half3(pow(edge, 6.0) * light * 0.22);
-            return col;
+            return content.eval(p - n * shape * bend);
         }
     """
 
-    fun effect(width: Float, height: Float, radius: Float, band: Float, bend: Float, frost: Float): RenderEffect {
+    fun effect(width: Float, height: Float, radius: Float, band: Float, bend: Float, blur: Float): RenderEffect {
         val shader = RuntimeShader(AGSL).apply {
             setFloatUniform("size", width, height)
             setFloatUniform("radius", radius)
@@ -164,7 +157,7 @@ private object Lens {
             setFloatUniform("bend", bend)
         }
         val lens = RenderEffect.createRuntimeShaderEffect(shader, "content")
-        val blur = RenderEffect.createBlurEffect(frost, frost, Shader.TileMode.CLAMP)
-        return RenderEffect.createChainEffect(lens, blur)
+        val blurred = RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)
+        return RenderEffect.createChainEffect(lens, blurred)
     }
 }

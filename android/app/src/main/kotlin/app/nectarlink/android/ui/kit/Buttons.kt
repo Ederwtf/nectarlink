@@ -3,12 +3,14 @@
 package app.nectarlink.android.ui.kit
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -43,16 +45,20 @@ fun Button(
     colors: ButtonColors = filled(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
-) = MaterialButton(
-    onClick = onClick,
-    modifier = modifier,
-    enabled = enabled,
-    shape = shape,
-    colors = colors,
-    border = if (enabled) null else unavailableBorder(),
-    contentPadding = contentPadding,
-    content = content,
-)
+) {
+    val source = remember { MutableInteractionSource() }
+    MaterialButton(
+        onClick = onClick,
+        modifier = modifier.pressScale(source),
+        enabled = enabled,
+        shape = shape,
+        colors = colors,
+        border = if (enabled) null else unavailableBorder(),
+        contentPadding = contentPadding,
+        interactionSource = source,
+        content = content,
+    )
+}
 
 @Composable
 fun FilledTonalButton(
@@ -63,16 +69,20 @@ fun FilledTonalButton(
     colors: ButtonColors = filled(tileColor(), onTileColor()),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
-) = MaterialTonalButton(
-    onClick = onClick,
-    modifier = modifier,
-    enabled = enabled,
-    shape = shape,
-    colors = colors,
-    border = if (enabled) cardBorder() else unavailableBorder(),
-    contentPadding = contentPadding,
-    content = content,
-)
+) {
+    val source = remember { MutableInteractionSource() }
+    MaterialTonalButton(
+        onClick = onClick,
+        modifier = modifier.pressScale(source),
+        enabled = enabled,
+        shape = shape,
+        colors = colors,
+        border = if (enabled) cardBorder() else unavailableBorder(),
+        contentPadding = contentPadding,
+        interactionSource = source,
+        content = content,
+    )
+}
 
 @Composable
 fun OutlinedButton(
@@ -83,16 +93,20 @@ fun OutlinedButton(
     border: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
-) = MaterialOutlinedButton(
-    onClick = onClick,
-    modifier = modifier,
-    enabled = enabled,
-    shape = buttonShape(),
-    colors = colors,
-    border = if (enabled) border else unavailableBorder(),
-    contentPadding = contentPadding,
-    content = content,
-)
+) {
+    val source = remember { MutableInteractionSource() }
+    MaterialOutlinedButton(
+        onClick = onClick,
+        modifier = modifier.pressScale(source),
+        enabled = enabled,
+        shape = buttonShape(),
+        colors = colors,
+        border = if (enabled) border else unavailableBorder(),
+        contentPadding = contentPadding,
+        interactionSource = source,
+        content = content,
+    )
+}
 
 @Composable
 fun TextButton(

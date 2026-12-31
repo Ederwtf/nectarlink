@@ -45,6 +45,7 @@ import app.nectarlink.android.ui.kit.nectarCard
 import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.shownNames
 import app.nectarlink.android.ui.theme.glassModalContainerColor
+import app.nectarlink.android.ui.theme.glassModalScrimColor
 import kotlinx.coroutines.launch
 
 /** What the share screen asks: where something goes, or whether it goes at all. */
@@ -86,6 +87,7 @@ internal fun SendSheet(ask: ShareAsk, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         sheetState = sheet,
         containerColor = glassModalContainerColor(),
+        scrimColor = glassModalScrimColor(),
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         SendSheetContent(

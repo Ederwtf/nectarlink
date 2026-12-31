@@ -101,6 +101,7 @@ import app.nectarlink.android.ui.kit.ToolTitle
 import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.android.ui.remote.ControlBlocked
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.core.DeckLayout
 import app.nectarlink.core.DeckPage
 import app.nectarlink.core.DeckState
@@ -457,6 +458,7 @@ internal fun rememberDeckTilePress(
             if (!available) confirming = null
         }
         AlertDialog(
+            containerColor = glassModalContainerColor(),
             onDismissRequest = { confirming = null },
             title = {
                 Text(stringResource(

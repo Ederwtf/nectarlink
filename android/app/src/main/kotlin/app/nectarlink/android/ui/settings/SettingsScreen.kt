@@ -460,6 +460,7 @@ internal fun SettingsScreen(
             title = stringResource(R.string.unpair_title, device.name),
             text = stringResource(R.string.unpair_text),
             confirm = stringResource(R.string.action_unpair),
+            destructive = true,
             onConfirm = {
                 confirmUnpair = null
                 nav.home()
@@ -473,6 +474,7 @@ internal fun SettingsScreen(
             title = stringResource(R.string.data_clear_everything_dialog_title),
             text = stringResource(R.string.data_clear_everything_dialog_body),
             confirm = stringResource(R.string.data_clear_everything_confirm),
+            destructive = true,
             onConfirm = {
                 confirmClearEverything = false
                 onClearEverything()

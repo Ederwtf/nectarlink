@@ -54,7 +54,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.nectarlink.android.ui.AppLanguage
 
 val LocalReducedMotion = compositionLocalOf { false }
+/**
+ * Glass: neutral, opaque pages and cards, and glass only on what floats over them (the dock, and
+ * the edge of sheets). What it's made of is `themes.glass` in docs/design/tokens.json.
+ */
 val LocalGlassTheme = compositionLocalOf { false }
+
+/** Glass with nothing to see through, for whoever can't use it: see [rememberSolidGlass]. */
+val LocalSolidGlass = compositionLocalOf { false }
 
 /**
  * Hive dark with Pure black on: Hive's own warm blacks ([Tokens.hiveCombBlack]), a quieter
@@ -112,7 +119,7 @@ fun rememberReducedMotion(): Boolean {
 /** The user's look choices (see Preferences, which also decides a new install's look). */
 @androidx.compose.runtime.Immutable
 data class Appearance(
-    val theme: String = "bloom",
+    val theme: String = "glass",
     val mode: String = "system",
     val seed: String = Tokens.DEFAULT_SEED,
     /** Bloom/Glass takes its colors from the wallpaper (Android 12+). */
@@ -307,55 +314,73 @@ internal fun ColorScheme.withCardsOnPage(): ColorScheme = copy(
     surfaceContainer = surface,
 )
 
+/** Glass's own neutral surfaces under the accent of the colour picked, all opaque. */
+internal fun ColorScheme.withNeutrals(on: Neutrals, inverse: Neutrals): ColorScheme = copy(
+    secondaryContainer = on.secondaryContainer,
+    onSecondaryContainer = on.onSecondaryContainer,
+    tertiaryContainer = on.secondaryContainer,
+    onTertiaryContainer = on.onSecondaryContainer,
+    background = on.surface,
+    onBackground = on.onSurface,
+    surface = on.surface,
+    onSurface = on.onSurface,
+    surfaceVariant = on.surfaceContainerHigh,
+    onSurfaceVariant = on.onSurfaceVariant,
+    surfaceTint = on.surface,
+    surfaceBright = on.surfaceContainer,
+    surfaceDim = on.surface,
+    surfaceContainerLowest = on.surface,
+    surfaceContainerLow = on.surfaceContainerLow,
+    surfaceContainer = on.surfaceContainer,
+    surfaceContainerHigh = on.surfaceContainerHigh,
+    surfaceContainerHighest = on.surfaceContainerHighest,
+    outline = on.outline,
+    outlineVariant = on.outlineVariant,
+    errorContainer = error.copy(alpha = if (on.surface.luminance() < 0.5f) 0.24f else 0.14f).compositeOver(on.surface),
+    onErrorContainer = on.onSurface,
+    inverseSurface = inverse.surfaceContainerHigh,
+    inverseOnSurface = inverse.onSurface,
+)
+
+/** Glass's scheme: [black] takes its true black ramp. */
+internal fun ColorScheme.toGlassScheme(dark: Boolean, black: Boolean): ColorScheme = when {
+    dark && black -> withNeutrals(Tokens.glassBlack, Tokens.glassLight)
+    dark -> withNeutrals(Tokens.glassDark, Tokens.glassLight)
+    else -> withNeutrals(Tokens.glassLight, Tokens.glassDark)
+}
+
 /**
- * Applies adaptive surface translucency in Glass mode with a subtle uniform
- * hairline border and high-legibility modal containers.
+ * Whether Glass has to be solid: the phone saves power or has blurs turned off, or its owner asked
+ * for more contrast. Android has no "reduce transparency" of its own; these are what it does have.
  */
-private fun ColorScheme.toGlassScheme(dark: Boolean): ColorScheme {
-    val tintArgb = primary.let {
-        android.graphics.Color.argb(
-            (it.alpha * 255).toInt(),
-            (it.red * 255).toInt(),
-            (it.green * 255).toInt(),
-            (it.blue * 255).toInt(),
-        )
+@Composable
+internal fun rememberSolidGlass(): Boolean {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val saving = rememberPowerSaver()
+    var asked by remember { mutableStateOf(wantsSolidGlass(context)) }
+    DisposableEffect(context, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) asked = wantsSolidGlass(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    fun blendWithTint(c: Color, ratio: Float, alpha: Float): Color {
-        val cArgb = android.graphics.Color.argb(
-            255,
-            (c.red * 255).toInt(),
-            (c.green * 255).toInt(),
-            (c.blue * 255).toInt(),
-        )
-        return Color(ColorUtils.blendARGB(cArgb, tintArgb, ratio)).copy(alpha = alpha)
-    }
-    return if (dark) {
-        copy(
-            surfaceContainerLowest = surface.copy(alpha = 0.52f),
-            surfaceContainerLow = blendWithTint(surfaceContainerLow, 0.08f, 0.62f),
-            surfaceContainer = blendWithTint(surfaceContainer, 0.10f, 0.72f),
-            surfaceContainerHigh = blendWithTint(surfaceContainerHigh, 0.12f, 0.88f),
-            surfaceContainerHighest = blendWithTint(surfaceContainerHighest, 0.14f, 0.94f),
-            surfaceVariant = blendWithTint(surfaceVariant, 0.10f, 0.78f),
-            primaryContainer = primaryContainer.copy(alpha = 0.82f),
-            secondaryContainer = secondaryContainer.copy(alpha = 0.78f),
-            tertiaryContainer = tertiaryContainer.copy(alpha = 0.80f),
-            outlineVariant = Color.White.copy(alpha = 0.12f),
-        )
-    } else {
-        copy(
-            surfaceContainerLowest = Color.White.copy(alpha = 0.64f),
-            surfaceContainerLow = blendWithTint(Color.White, 0.04f, 0.74f),
-            surfaceContainer = blendWithTint(Color.White, 0.06f, 0.82f),
-            surfaceContainerHigh = blendWithTint(surfaceContainerHigh, 0.10f, 0.92f),
-            surfaceContainerHighest = blendWithTint(surfaceContainerHighest, 0.12f, 0.96f),
-            surfaceVariant = blendWithTint(surfaceVariant, 0.08f, 0.84f),
-            primaryContainer = primaryContainer.copy(alpha = 0.86f),
-            secondaryContainer = secondaryContainer.copy(alpha = 0.84f),
-            tertiaryContainer = tertiaryContainer.copy(alpha = 0.86f),
-            outlineVariant = primary.copy(alpha = 0.18f),
-        )
-    }
+    return saving || asked
+}
+
+/**
+ * Contrast raised in the phone's settings (Android 14+), high contrast text, or blurs turned off
+ * (12+). Not `isCrossWindowBlurEnabled`: it's also off on phones that draw this glass well.
+ */
+internal fun wantsSolidGlass(context: android.content.Context): Boolean {
+    val contrast = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        (context.getSystemService(android.app.UiModeManager::class.java)?.contrast ?: 0f) > 0f
+    val resolver = context.contentResolver
+    // Neither has a public name; one that can't be read counts as not asked for.
+    val text = runCatching { android.provider.Settings.Secure.getInt(resolver, "high_text_contrast_enabled", 0) == 1 }
+    val noBlurs = runCatching { android.provider.Settings.Global.getInt(resolver, "disable_window_blurs", 0) == 1 }
+    return contrast || text.getOrDefault(false) || noBlurs.getOrDefault(false)
 }
 
 /**
@@ -418,16 +443,16 @@ private fun wallpaperScheme(
 }
 
 /** Applies true #000000 OLED black surfaces and deep contrast containers when in dark + AMOLED mode. */
-private fun ColorScheme.toAmoledScheme(glass: Boolean): ColorScheme = copy(
+private fun ColorScheme.toAmoledScheme(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
     surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF050608).copy(alpha = if (glass) 0.74f else 1f),
-    surfaceContainer = Color(0xFF0A0B0E).copy(alpha = if (glass) 0.80f else 1f),
-    surfaceContainerHigh = Color(0xFF111318).copy(alpha = if (glass) 0.90f else 1f),
-    surfaceContainerHighest = Color(0xFF191C24).copy(alpha = if (glass) 0.95f else 1f),
-    surfaceVariant = Color(0xFF12141A).copy(alpha = if (glass) 0.86f else 1f),
-    outlineVariant = if (glass) Color.White.copy(alpha = 0.12f) else Color(0xFF22252E),
+    surfaceContainerLow = Color(0xFF050608),
+    surfaceContainer = Color(0xFF0A0B0E),
+    surfaceContainerHigh = Color(0xFF111318),
+    surfaceContainerHighest = Color(0xFF191C24),
+    surfaceVariant = Color(0xFF12141A),
+    outlineVariant = Color(0xFF22252E),
 )
 
 /** Shapes from the tokens: Glass and Bloom are smoothly rounded, Hive a little firmer, Graphite crisp. */
@@ -447,10 +472,10 @@ private fun shapes(graphite: Boolean, glass: Boolean, hive: Boolean) = when {
         extraLarge = RoundedCornerShape(6.dp),
     )
     glass -> Shapes(
-        extraSmall = RoundedCornerShape(10.dp),
-        small = RoundedCornerShape(14.dp),
-        medium = RoundedCornerShape(20.dp),
-        large = RoundedCornerShape(24.dp),
+        extraSmall = RoundedCornerShape(8.dp),
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(16.dp),
+        large = RoundedCornerShape(22.dp),
         extraLarge = RoundedCornerShape(30.dp),
     )
     else -> Shapes(
@@ -462,19 +487,19 @@ private fun shapes(graphite: Boolean, glass: Boolean, hive: Boolean) = when {
     )
 }
 
-/** Frosted Switch colors when Glass mode is active, or standard Material 3 Switch colors otherwise. */
+/** Glass's switch: solid, white knob, the accent when on and a grey seen on any card when off. */
 @Composable
 fun nectarSwitchColors(): androidx.compose.material3.SwitchColors {
-    val isGlass = LocalGlassTheme.current
     val scheme = MaterialTheme.colorScheme
-    return if (isGlass) {
+    return if (LocalGlassTheme.current) {
+        val dark = scheme.surface.luminance() < 0.5f
         androidx.compose.material3.SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
-            checkedTrackColor = scheme.primary.copy(alpha = 0.62f),
-            checkedBorderColor = scheme.outlineVariant,
-            uncheckedThumbColor = scheme.onSurface.copy(alpha = 0.82f),
-            uncheckedTrackColor = scheme.surfaceContainerHighest.copy(alpha = 0.42f),
-            uncheckedBorderColor = scheme.outlineVariant,
+            checkedThumbColor = scheme.onPrimary,
+            checkedTrackColor = scheme.primary,
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = if (dark) scheme.surface else Color.White,
+            uncheckedTrackColor = scheme.outline,
+            uncheckedBorderColor = Color.Transparent,
         )
     } else {
         androidx.compose.material3.SwitchDefaults.colors()
@@ -544,16 +569,17 @@ fun NectarlinkTheme(
     val bloom = !graphite && !glass && !hive
     val targetScheme = remember(baseScheme, glass, bloom, dark, amoledActive, combBehind) {
         val withGlass = when {
-            glass -> baseScheme.toGlassScheme(dark)
+            glass -> baseScheme.toGlassScheme(dark, black = amoledActive)
             bloom && !dark -> baseScheme.withCardsOnPage()
             else -> baseScheme
         }
-        val withAmoled = if (amoledActive) withGlass.toAmoledScheme(glass) else withGlass
+        val withAmoled = if (amoledActive && !glass) withGlass.toAmoledScheme() else withGlass
         // Screens let the comb show through; the window paints the surface under it.
         if (combBehind) withAmoled.copy(background = Color.Transparent) else withAmoled
     }
     val reducedMotion = rememberReducedMotion()
     val powerSaver = rememberPowerSaver()
+    val solidGlass = rememberSolidGlass()
 
     // System bar icons follow the app's theme, which can differ from the system's.
     val view = LocalView.current
@@ -580,6 +606,7 @@ fun NectarlinkTheme(
         LocalAppFonts provides fonts,
         LocalReducedMotion provides reducedMotion,
         LocalGlassTheme provides glass,
+        LocalSolidGlass provides solidGlass,
         LocalHiveAmoled provides hiveAmoled,
         LocalGraphiteTheme provides graphite,
         LocalHomeCardColors provides cardPalette,
@@ -625,81 +652,35 @@ fun NectarlinkTheme(
     }
 }
 
-/**
- * Single-pass cached card background with a subtle uniform hairline border and no top-edge glare.
- */
+/** A card's opaque background and its 1 px line, drawn in one pass. Glass's cards are seen by their fill alone. */
 fun Modifier.liquidGlassCard(
     cornerRadius: Dp = 24.dp,
     isGlass: Boolean,
     baseColor: Color,
     outlineColor: Color = Color.Transparent,
-): Modifier = this.drawWithCache {
-    val radiusPx = cornerRadius.toPx()
-    val cr = CornerRadius(radiusPx, radiusPx)
-    val strokePx = 1.dp.toPx()
-    val halfStroke = strokePx * 0.5f
-    val topLeftOffset = Offset(halfStroke, halfStroke)
-    val insetSize = Size(
-        (size.width - strokePx).coerceAtLeast(0f),
-        (size.height - strokePx).coerceAtLeast(0f),
-    )
-    val isDarkSurface = (baseColor.red * 0.299f + baseColor.green * 0.587f + baseColor.blue * 0.114f) < 0.5f
-    val uniformRimColor = if (isGlass) {
-        if (outlineColor.alpha > 0f) {
-            outlineColor.copy(alpha = outlineColor.alpha.coerceAtMost(if (isDarkSurface) 0.14f else 0.22f))
-        } else {
-            Color.White.copy(alpha = if (isDarkSurface) 0.10f else 0.22f)
-        }
-    } else {
-        outlineColor
-    }
-    val strokeStyle = Stroke(width = strokePx)
-    onDrawBehind {
-        drawRoundRect(color = baseColor, cornerRadius = cr)
-        if (uniformRimColor.alpha > 0f) {
-            drawRoundRect(
-                color = uniformRimColor,
-                topLeft = topLeftOffset,
-                size = insetSize,
-                cornerRadius = cr,
-                style = strokeStyle,
-            )
-        }
-    }
-}
+): Modifier = bentoWell(cornerRadius, baseColor, if (isGlass) Color.Transparent else outlineColor)
 
-/** High-legibility adaptive frosted container color for modal sheets and dialogs in Glass mode. */
+/** What sheets and dialogs are drawn on: opaque in every look, so nothing under them shows through the words. */
 @Composable
 fun glassModalContainerColor(): Color {
-    val isGlass = LocalGlassTheme.current
     val scheme = MaterialTheme.colorScheme
-    if (!isGlass) return scheme.surfaceContainerHigh
-    val luma = scheme.surface.red * 0.299f + scheme.surface.green * 0.587f + scheme.surface.blue * 0.114f
-    val base = if (luma < 0.5f) Color(0xFF141720) else Color(0xFFF7F8FC)
-    val tinted = Color(
-        ColorUtils.blendARGB(
-            android.graphics.Color.argb(255, (base.red * 255).toInt(), (base.green * 255).toInt(), (base.blue * 255).toInt()),
-            android.graphics.Color.argb(255, (scheme.primary.red * 255).toInt(), (scheme.primary.green * 255).toInt(), (scheme.primary.blue * 255).toInt()),
-            if (luma < 0.5f) 0.12f else 0.06f,
-        ),
-    )
-    return tinted.copy(alpha = if (luma < 0.5f) 0.95f else 0.97f)
+    return if (LocalGlassTheme.current) scheme.surfaceContainer else scheme.surfaceContainerHigh
 }
 
 /**
- * Deepened backdrop scrim color when sheets or dialogs open in Glass mode so background text never
- * bleeds through, and on Hive AMOLED, where black over black needs more to dim what's behind.
+ * What dims the page under a sheet or a dialog: enough to tell the two apart, and in Glass no more, so
+ * the page stays recognizable. Hive AMOLED needs more, black over black.
  */
 @Composable
 fun glassModalScrimColor(): Color = when {
-    LocalGlassTheme.current -> Color.Black.copy(alpha = 0.62f)
+    LocalGlassTheme.current -> Color.Black.copy(
+        alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Tokens.GLASS_SCRIM_DARK else Tokens.GLASS_SCRIM_LIGHT,
+    )
     LocalHiveAmoled.current -> Color.Black.copy(alpha = 0.72f)
     else -> Color.Black.copy(alpha = 0.38f)
 }
 
-/**
- * Lightweight zero-RenderNode interior well for bento strips and inner rows.
- */
+/** A filled block with an optional 1 px line, drawn in one pass: cards, and the wells inside them. */
 fun Modifier.bentoWell(
     cornerRadius: Dp = 16.dp,
     fillColor: Color,

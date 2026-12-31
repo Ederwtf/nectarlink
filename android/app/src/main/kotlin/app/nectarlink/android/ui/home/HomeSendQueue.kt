@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.bentoWell
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.core.QueueItemUi
@@ -113,6 +114,7 @@ internal fun LocalSendPeerRow(
     }
     if (asking) {
         AlertDialog(
+            containerColor = glassModalContainerColor(),
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.localsend_unencrypted_title)) },
             text = { Text(stringResource(R.string.localsend_unencrypted_text, peer.alias)) },
@@ -183,7 +185,7 @@ internal fun SendQueueCard(
                 cornerRadius = HOME_CARD_RADIUS,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
+                outlineColor = hiveAmoledEdge(),
             )
             .padding(20.dp),
     ) {

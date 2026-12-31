@@ -35,6 +35,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.PairingAsk
 import app.nectarlink.android.ui.kit.FilledTonalButton
 import app.nectarlink.android.ui.kit.TextButton
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.core.DeviceKind
 import java.util.WeakHashMap
 import kotlinx.coroutines.delay
@@ -96,6 +97,7 @@ internal fun isPhoneKind(kind: DeviceKind): Boolean = kind == DeviceKind.PHONE |
 @Composable
 internal fun PairingLinkDialog(name: String?, onPair: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
+        containerColor = glassModalContainerColor(),
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.pair_link_ask_title)) },
         text = {

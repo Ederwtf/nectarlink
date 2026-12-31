@@ -3,6 +3,8 @@
 package app.nectarlink.android.ui.home
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,11 +25,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.kit.UNAVAILABLE_ALPHA
+import app.nectarlink.android.ui.kit.pressScale
 
 /** How much a button on a card stands out. */
 internal enum class TileLook { PRIMARY, TONAL, OUTLINED }
@@ -76,6 +82,7 @@ internal fun ActionTiles(tiles: List<HomeTile>, size: CardSize) {
 
 @Composable
 private fun TileButton(tile: HomeTile, modifier: Modifier) {
+    val source = remember { MutableInteractionSource() }
     val label: @Composable () -> Unit = {
         Icon(painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
         Spacer(Modifier.width(6.dp))
@@ -86,13 +93,15 @@ private fun TileButton(tile: HomeTile, modifier: Modifier) {
             onClick = tile.onClick,
             enabled = tile.enabled,
             contentPadding = CardButtonPadding,
-            modifier = modifier,
+            interactionSource = source,
+            modifier = modifier.pressScale(source),
         ) { label() }
         TileLook.OUTLINED -> OutlinedButton(
             onClick = tile.onClick,
             enabled = tile.enabled,
             contentPadding = CardButtonPadding,
-            modifier = modifier,
+            interactionSource = source,
+            modifier = modifier.pressScale(source),
         ) { label() }
         TileLook.TONAL -> FilledTonalButton(
             onClick = tile.onClick,
@@ -100,9 +109,14 @@ private fun TileButton(tile: HomeTile, modifier: Modifier) {
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
+                // An outline, as the kit's own: one that can't be used never stands out more than one that can.
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = UNAVAILABLE_ALPHA),
             ),
+            border = if (tile.enabled) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             contentPadding = CardButtonPadding,
-            modifier = modifier,
+            interactionSource = source,
+            modifier = modifier.pressScale(source),
         ) { label() }
     }
 }

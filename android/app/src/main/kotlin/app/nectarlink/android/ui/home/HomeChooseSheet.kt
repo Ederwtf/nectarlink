@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.sheetCardColor
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 
@@ -99,7 +100,7 @@ internal fun HomeChooseSheet(
                     val label = stringResource(homeCardItemLabelRes(cardId, itemId))
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = sheetCardColor(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(

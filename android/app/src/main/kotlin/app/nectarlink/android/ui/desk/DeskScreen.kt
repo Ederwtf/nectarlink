@@ -85,7 +85,7 @@ fun DeskScreen(
     LaunchedEffect(controller, settled) {
         if (settled) controller?.hide(WindowInsetsCompat.Type.systemBars())
     }
-    // The app's theme, dark. Glass's see-through surfaces would show the clock through the tray.
+    // The app's theme, dark. The desk has its own floating trays, which are drawn in Bloom's colours.
     val deskAppearance = remember(appearance) {
         appearance.copy(mode = "dark", theme = if (appearance.theme == "glass") "bloom" else appearance.theme)
     }

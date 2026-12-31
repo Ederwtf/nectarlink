@@ -60,10 +60,13 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.pressScale
 import app.nectarlink.android.ui.theme.GlassBackdrop
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalHiveTheme
+import app.nectarlink.android.ui.theme.LocalSolidGlass
 import app.nectarlink.android.ui.theme.Motion
+import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.liquidGlass
 import app.nectarlink.android.ui.theme.liquidGlassCard
 
@@ -72,6 +75,9 @@ private val FADE_HEIGHT = 128.dp
 
 /** The share of [FADE_HEIGHT] over which it fades; under that it's the page's colour. */
 private const val FADE_SHARE = 0.55f
+
+/** How much of the page the fade covers under a glass dock: some of it still shows round the glass. */
+private const val GLASS_FADE = 0.86f
 
 /** The pill that marks the picked tab: one that slides from the one to the other, wherever they lie. */
 @Stable
@@ -120,12 +126,11 @@ internal fun FloatingBottomPillDock(
     val graphite = LocalGraphiteTheme.current
     val dark = scheme.surface.luminance() < 0.5f
     val fill = when {
-        isGlass -> scheme.surfaceContainerHighest.copy(alpha = 0.92f)
         graphite || dark || LocalHiveTheme.current -> scheme.surfaceContainerHigh
         else -> scheme.surfaceContainer
     }
     // Graphite and Hive AMOLED: the rim at full strength, or the dock melts into the page.
-    val rim = if (isGlass || graphite || LocalHiveAmoled.current) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.6f)
+    val rim = if (graphite || LocalHiveAmoled.current) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.6f)
     val corner = if (graphite) 6.dp else 30.dp
     val place = rememberPillPlace(selectedTab, reducedMotion)
     Box(
@@ -139,16 +144,20 @@ internal fun FloatingBottomPillDock(
             modifier = Modifier
                 .then(
                     if (isGlass) {
-                        // Content scrolling beneath bends at the rim (Android 13+); a light
-                        // tint keeps the labels readable over anything.
+                        // The page scrolls on under it, blurred and bent at the rim (Android 13+).
+                        val solid = LocalSolidGlass.current
+                        val bar = scheme.surfaceContainer
                         Modifier.liquidGlass(
                             backdrop = backdrop,
-                            enabled = true,
+                            enabled = !solid,
                             cornerRadius = corner,
-                            tint = scheme.surface.copy(alpha = if (dark) 0.42f else 0.50f),
-                            fallbackColor = fill,
-                            rimColor = Color.White,
-                            dark = dark,
+                            tint = bar.copy(alpha = if (dark) Tokens.GLASS_BAR_DARK else Tokens.GLASS_BAR_LIGHT),
+                            solidColor = bar,
+                            edgeColor = when {
+                                solid -> scheme.outline
+                                dark -> Color.White.copy(alpha = Tokens.GLASS_EDGE_DARK)
+                                else -> Color.Black.copy(alpha = Tokens.GLASS_LINE_LIGHT)
+                            },
                         )
                     } else {
                         Modifier.liquidGlassCard(cornerRadius = corner, isGlass = false, baseColor = fill, outlineColor = rim)
@@ -212,11 +221,12 @@ private fun homeDot(onlineCount: Int, pairedCount: Int): Color? = when {
 @Composable
 internal fun DockFade(background: Color, modifier: Modifier = Modifier) {
     val page = if (background.alpha == 1f) background else MaterialTheme.colorScheme.surface
+    val most = if (LocalGlassTheme.current && !LocalSolidGlass.current) GLASS_FADE else 1f
     Box(
         modifier
             .fillMaxWidth()
             .height(FADE_HEIGHT)
-            .drawBehind { drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0f), FADE_SHARE to page)) },
+            .drawBehind { drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0f), FADE_SHARE to page.copy(alpha = most))) },
     )
 }
 
@@ -231,7 +241,12 @@ private fun DockTab(
 ) {
     val selected = tab == selectedTab
     val source = remember { MutableInteractionSource() }
-    val color = if (selected) onPillColor() else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = when {
+        selected -> onPillColor()
+        // On glass the page shows through a little: the quieter grey could fade into it.
+        LocalGlassTheme.current && !rail -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val shape = RoundedCornerShape(if (LocalGraphiteTheme.current) 3.dp else 24.dp)
     val icon = NectarIcons.forTab(if (tab == Tab.Home) NavTabIcon.Home else NavTabIcon.Settings, selected = selected)
     val label = stringResource(if (tab == Tab.Home) R.string.home_title else R.string.settings_title)

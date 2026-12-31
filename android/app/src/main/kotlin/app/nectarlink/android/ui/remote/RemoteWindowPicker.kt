@@ -52,6 +52,7 @@ import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.WaitingBar
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.kit.segmentShape
+import app.nectarlink.android.ui.theme.glassModalContainerColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -86,6 +87,7 @@ internal fun PcWindowPicker(
         failed = windows == null
     }
     AlertDialog(
+        containerColor = glassModalContainerColor(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pc_mirror_choose_source)) },
         text = {

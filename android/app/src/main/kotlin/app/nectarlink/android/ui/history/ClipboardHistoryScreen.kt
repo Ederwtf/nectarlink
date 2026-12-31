@@ -136,6 +136,7 @@ internal fun ClipboardHistoryScreen(
             title = stringResource(R.string.clipboard_clear_title),
             text = stringResource(R.string.clipboard_clear_text),
             confirm = stringResource(R.string.data_action_clear),
+            destructive = true,
             onConfirm = {
                 askClear = false
                 actions.clear()

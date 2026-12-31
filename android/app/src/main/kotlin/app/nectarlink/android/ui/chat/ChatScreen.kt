@@ -439,6 +439,7 @@ fun ChatScreen(
                 if (items.any { it is ChatNote && it.state == NoteState.Waiting }) stringResource(R.string.chat_clear_waiting) else null,
             ).joinToString(" "),
             confirm = stringResource(R.string.chat_clear),
+            destructive = true,
             onConfirm = {
                 askClear = false
                 if (editingId != null) draft = ""

@@ -233,7 +233,7 @@ internal fun SettingsCardColumn(content: @Composable SettingsCardScope.() -> Uni
                 cornerRadius = radius,
                 isGlass = glass,
                 baseColor = if (graphite) Color.Transparent else scheme.surfaceContainer,
-                outlineColor = if (glass || graphite) scheme.outlineVariant else hiveEdge,
+                outlineColor = if (graphite) scheme.outlineVariant else hiveEdge,
             )
             .clip(RoundedCornerShape(radius))
             .drawWithContent {
@@ -1001,7 +1001,6 @@ internal fun RowLanding(
 @Composable
 internal fun StatusSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val graphite = LocalGraphiteTheme.current
-    val glass = LocalGlassTheme.current
     val scheme = MaterialTheme.colorScheme
     val hiveEdge = hiveAmoledEdge()
     Surface(
@@ -1009,7 +1008,6 @@ internal fun StatusSurface(modifier: Modifier = Modifier, content: @Composable (
         color = if (graphite) Color.Transparent else scheme.surfaceContainer,
         border = when {
             graphite -> BorderStroke(1.dp, scheme.outline)
-            glass -> BorderStroke(1.dp, scheme.outlineVariant)
             hiveEdge.alpha > 0f -> BorderStroke(1.dp, hiveEdge)
             else -> null
         },

@@ -106,7 +106,6 @@ internal fun WhatsNewFeaturesGuideCard(
                 cornerRadius = 24.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.secondaryContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -147,7 +146,6 @@ internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
                 cornerRadius = 24.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -204,7 +202,6 @@ internal fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
                 cornerRadius = 24.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -263,7 +260,7 @@ internal fun NoPairedPcCard(
                 cornerRadius = 28.dp,
                 isGlass = isGlass,
                 baseColor = if (LocalHiveAmoled.current) HIVE_AMOLED_HERO else MaterialTheme.colorScheme.primaryContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(0.24f),
+                outlineColor = hiveAmoledEdge(0.24f),
             )
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
