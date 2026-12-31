@@ -1,4 +1,4 @@
-# Color
+# 5. Color and appearance
 
 Name colors by their job. A screen never has a hex value in it.
 
@@ -26,6 +26,12 @@ The grays are Apple's published ones; how they map to roles off Apple's platform
 - Decoration, icon wells and headers are neutral. If icons need color, give the *well* the color and make the symbol white.
 - It must reach 4.5:1 as text and 3:1 as a symbol, on the page *and* on a cell. A yellow or a honey needs a darker one for light mode.
 - An accent that comes from the wallpaper changes the accent only. Backgrounds stay neutral.
+
+## Light and dark
+
+- The system decides, and the app follows at once, while it's open too. *Advice:* no switch of its own. If the app already has one, "Automatic" is its default and first choice; don't
+  take it away from people who use it.
+- Draw both from the start. Neither is the other one's leftover.
 
 ## Dark mode
 

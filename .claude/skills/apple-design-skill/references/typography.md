@@ -1,4 +1,4 @@
-# Typography
+# 4. Typography
 
 ## Scale (Apple, default size on iPhone; pt = CSS px = dp)
 
@@ -20,7 +20,8 @@ On the Mac body is 13 pt and nothing is under 10. On a phone nothing is under 11
 
 ## Rules
 
-- Hierarchy comes from weight and color before size. Three sizes on a screen are usually enough.
+- **Dynamic Type always.** A size that doesn't scale is a defect.
+- Hierarchy comes from weight and size, not from more color. Three sizes on a screen are usually enough.
 - Large type is tight, small type is open. No tracking at all in Arabic, Persian or CJK.
 - Never Thin, Light or Ultralight for text that is read.
 - Sentence case, for titles and buttons too. No all-caps section headers.
@@ -33,6 +34,13 @@ On the Mac body is 13 pt and nothing is under 10. On a phone nothing is under 11
 - Every size scales: `rem` in CSS, text styles in SwiftUI, `sp` in Compose, the app's text scale in QML.
 - Rows grow in height. No fixed heights around text.
 - Test at the smallest and at 200%. From about 135% on, put a row's trailing value under its title.
+
+- Bold Text (iOS), font weight adjustment (Android 12+): every weight goes up one step.
+
+## Optical sizes
+
+San Francisco has two cuts: **Text** under 20 pt, open and sturdy, and **Display** from 20 pt, tighter. The system switches by itself. With another font do it by hand: tracking from the
+table above, and a font with an optical size axis (Inter 4 and later has one) set to the size.
 
 ## Which font
 

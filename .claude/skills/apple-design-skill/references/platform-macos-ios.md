@@ -1,4 +1,4 @@
-# Platforms
+# 9. Platforms
 
 ## Mac against iPhone
 
@@ -14,6 +14,19 @@
 | Modal | Attached sheet, popover, another window | Sheet with heights |
 | Dark background | Dark gray, tinted by the wallpaper | Black |
 | Closing | Close button, ⌘W, Esc | Drag down, Cancel |
+
+**iOS:** the tab bar in the thumb's reach, swipe from the edge to go back, controls that matter in the lower half.
+**macOS:** a window that can be any size, hover states, every command in the menu bar with its shortcut, a sidebar that collapses.
+
+## By size, not by device
+
+| Width | Layout |
+|---|---|
+| Compact, under 600 | Tab bar, one column, sheets |
+| Medium, 600–840 | Tab bar or a narrow sidebar, list and detail one at a time |
+| Expanded, over 840 | Sidebar, list and detail side by side, popovers in place of sheets |
+
+A phone on its side, a split screen and a small desktop window are all just a width and a height. A short window (under 480) takes the large titles away.
 
 Don't stretch the phone's design over a window, or shrink the window's into a phone.
 
@@ -31,7 +44,7 @@ Take the hierarchy, the spacing, the type scale and the calm. Leave the habits t
 ## Windows and Linux
 
 - Keep the system's caption buttons in their place, snap layouts, and the system menu.
-- Mica or Acrylic is the window's glass: under the sidebar and the title bar, not under the text.
+- Mica or Acrylic is the window's glass: under the sidebar and the toolbar, not under the text.
 - High contrast themes replace every color of yours. No transparency then.
 - Linux may have no blur, no rounded corners and no title bar: everything must hold opaque.
 - Ctrl, not ⌘. Settings, not Preferences. OK/Cancel order as the system has it.

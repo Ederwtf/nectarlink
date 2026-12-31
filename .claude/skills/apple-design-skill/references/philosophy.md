@@ -1,4 +1,4 @@
-# Philosophy
+# 1. Philosophy
 
 Apple's guidelines name eight design principles since 2026. In this skill's words, with the question each one asks of a screen:
 
@@ -12,6 +12,13 @@ Apple's guidelines name eight design principles since 2026. In this skill's word
 | **Simplicity** | What can go? Not hidden: gone. |
 | **Craft** | Do edges line up, do corners nest, is every state drawn? |
 | **Delight** | Is there one moment worth remembering, and does it stay out of the way? |
+
+## Four rules that follow from them
+
+- **Content first, controls after.** The first thing the eye lands on is what the person came for.
+- **Restraint.** Every element earns its place. If taking it out loses nothing, it goes.
+- **Harmony with the hardware.** Shapes repeat the screen's: corners that share a center with the bezel, bars that clear the camera and the home gesture.
+- **Native, not generic.** It should feel like it came with the system it runs on, and still be this product.
 
 ## Settling a disagreement
 

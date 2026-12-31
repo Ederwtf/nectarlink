@@ -1,10 +1,10 @@
-# Motion
+# 8. Motion and interaction
 
 Motion explains where something came from and where it went. If it explains nothing, take it out.
 
 ## Springs
 
-Two numbers, *damping* and *response* (seconds):
+Two numbers, *damping* and *response* (seconds), and never a fixed duration for something that moves:
 
 | Use | Damping | Response |
 |---|---|---|
@@ -19,7 +19,7 @@ Bounce only if the finger gave it momentum. A menu that opens from a click doesn
 
 ## Response
 
-- Feedback on **pointer down**, not on release: scale 0.97, or a darker fill, within 100 ms.
+- Feedback on **pointer down**, not on release: scale 0.97 with a faint glow on glass, or a darker fill in a list, within 100 ms.
 - A drag follows the finger one to one from where it was grabbed. After it passes about 10 px it stays a drag.
 - Past the end, resistance: `offset = (1 − 1 / (x · 0.55 / d + 1)) · d`.
 - On release, hand the finger's speed to the spring, and pick the target from where it *would* land: `v / 1000 · r / (1 − r)` with `r = 0.998` and v in px/s.
@@ -33,7 +33,8 @@ Bounce only if the finger gave it momentum. A menu that opens from a click doesn
 
 - What came from the bottom leaves by the bottom. What grew from a button shrinks into that button.
 - Leaving is faster than coming: about two thirds of the time.
-- Morph when it's the same thing in another shape (chip → card). Crossfade when it's another thing.
+- Morph when it's the same thing in another shape: button → menu, chip → card, a pill → a panel. Two glass shapes that come close flow into one, and part again.
+- A sheet rises from below with a spring, and follows the finger back down. Crossfade when it's another thing.
 
 ## Limits
 

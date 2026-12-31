@@ -1,4 +1,4 @@
-# Accessibility
+# 10. Accessibility and quality
 
 ## Numbers
 
@@ -27,7 +27,9 @@ A small symbol can have a large target: pad the touch area, not the drawing.
 
 On the web: `prefers-reduced-transparency`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion`. On Android: high contrast text, animator scale, font scale.
 
-## Screen readers
+Every state needs its contrast: rest, hover, pressed, selected, focused, disabled where it says something, in light, dark and high contrast.
+
+## Screen readers (VoiceOver, TalkBack, Narrator)
 
 - Every control has a name, a role and a state. A symbol alone needs a label; a decorative one is hidden.
 - A row is read as one thing, with its actions.
