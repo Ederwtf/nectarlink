@@ -110,7 +110,7 @@ Item {
         width: 280
         height: column.height + 10
         radius: Theme.radiusMd
-        color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
+        color: Theme.graphite ? Theme.surface : Theme.glass ? Theme.menuSurface : Theme.surfaceContainerHighest
         border.width: 1
         border.color: Theme.outlineVariant
         Accessible.role: Accessible.PopupMenu
@@ -161,7 +161,7 @@ Item {
                     height: separator ? 9 : 34
                     radius: Theme.radiusSm
                     activeFocusOnTab: pickable
-                    color: pickable && hover.hovered ? Theme.surfaceContainerHigh : "transparent"
+                    color: pickable && hover.hovered ? (Theme.glass ? Theme.glassFill : Theme.surfaceContainerHigh) : "transparent"
                     border.width: Theme.focusVisible(entry) ? 2 : 0
                     border.color: Theme.primary
                     Accessible.role: separator ? Accessible.Separator : (hasCheck ? Accessible.CheckBox : Accessible.MenuItem)

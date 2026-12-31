@@ -42,7 +42,7 @@ ColumnLayout {
             implicitHeight: doneRow.implicitHeight + 24
             radius: Theme.radiusMd
             color: Theme.cardColor
-            border.width: 1
+            border.width: Theme.glass ? 0 : 1
             border.color: Theme.outlineVariant
 
             RowLayout {

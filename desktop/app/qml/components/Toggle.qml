@@ -327,34 +327,14 @@ FocusScope {
         visible: !Theme.fluent
         anchors.fill: parent
         radius: Theme.graphite ? Theme.radiusSm * toggle._k : height / 2
-        // Glass, off: a smoky well dark enough that it and the white thumb in
-        // it each stand out at least 3:1, even on a light card.
-        readonly property color onColor: Theme.glass
-            ? toggle._alpha(Theme.primary, Theme.dark ? 0.68 : 0.80)
-            : Theme.primary
-        readonly property color offColor: Theme.glass
-            ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.46))
-            : Theme.surfaceContainerHighest
+        // Glass, off: a gray track dark enough that it and the white thumb in
+        // it each stand out at least 3:1, also on a white card.
+        readonly property color onColor: Theme.primary
+        readonly property color offColor: Theme.glass ? Theme.outline : Theme.surfaceContainerHighest
         color: toggle._mix(offColor, onColor, toggle.tone)
         // Off, an outline; on, it ends in the fill's color and reads as none.
-        border.width: Theme.glass || toggle.compact ? 1 : 1.5
-        border.color: Theme.glass
-            ? toggle._mix(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.55), Qt.rgba(1, 1, 1, Theme.dark ? 0.26 : 0.50), toggle.tone)
-            : toggle._mix(Theme.outline, onColor, toggle.tone)
-
-        // Glass: subtle curved reflection along the top of the switch track.
-        Rectangle {
-            visible: Theme.glass
-            anchors.fill: parent
-            radius: track.radius
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: Qt.rgba(1, 1, 1, Theme.dark ? 0.08 + 0.12 * toggle.tone : 0.12 + 0.16 * toggle.tone)
-                }
-                GradientStop { position: 0.55; color: Qt.rgba(1, 1, 1, 0.0) }
-            }
-        }
+        border.width: Theme.glass ? 0 : toggle.compact ? 1 : 1.5
+        border.color: toggle._mix(Theme.outline, onColor, toggle.tone)
 
         Rectangle {
             id: thumb
@@ -364,15 +344,11 @@ FocusScope {
             radius: Theme.graphite ? Theme.radiusXs : height / 2
             x: toggle._offX + (toggle._onX - toggle._offX) * toggle.pos - width / 2
             anchors.verticalCenter: parent.verticalCenter
-            readonly property color offColor: Theme.glass
-                ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.84 + 0.10 * toggle._hover) : Qt.rgba(1, 1, 1, 0.92 + 0.06 * toggle._hover))
+            readonly property color offColor: Theme.glass ? "#FFFFFF"
                 : toggle._mix(Theme.outline, Theme.surfaceContentVariant, toggle._hover)
-            readonly property color onColor: Theme.glass ? "#FFFFFF" : Theme.primaryContent
+            readonly property color onColor: Theme.glass && !Theme.dark ? "#FFFFFF" : Theme.primaryContent
             color: toggle._mix(offColor, onColor, toggle.tone)
             opacity: toggle._thumbOpacity
-            // Glass's rim stays a crisp pixel at any scale.
-            border.width: Theme.glass ? 1 / Math.max(0.5, toggle.thumbScale) : 0
-            border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.10)
             transform: Scale {
                 origin.x: thumb.width / 2
                 origin.y: thumb.height / 2

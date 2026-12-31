@@ -352,6 +352,8 @@ pub fn offline_clipboard_expiry(choice: &str) -> nectarlink_core::OfflineClipboa
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    /// Glass on a new PC. What was saved stays as it is.
+    #[serde(default = "theme_unnamed")]
     pub theme: Theme,
     /// Bloom colors: "wallpaper" (from the desktop wallpaper) or a preset,
     /// e.g. "honey" (see docs/design/tokens.json).

@@ -46,11 +46,10 @@ Rectangle {
         ? Theme.primary
         : (tile.accented && !Theme.graphite
             ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.36 : 0.30)
-            : (Theme.ambientBlurActive ? Theme.cardBorder : Theme.outlineVariant))
+            : Theme.outlineVariant)
     scale: tap.pressed && available ? Theme.pressScale : 1
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
     Lively on scale {}
-    GlassRim { radius: tile.radius; visible: Theme.glass && !tile.active && !Theme.focusVisible(tile) }
 
     Accessible.role: Accessible.Button
     Accessible.name: title

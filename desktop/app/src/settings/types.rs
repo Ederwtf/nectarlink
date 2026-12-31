@@ -7,10 +7,11 @@ use crate::pointer_flow::{MacKey, MacKeys, Place, Side};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
-    #[default]
     Bloom,
     /// Honey on charcoal or wax, with the living comb.
     Hive,
+    /// Opaque content under glass bars.
+    #[default]
     Glass,
     Graphite,
     /// Windows 11's own look (WinUI 3), with the system accent color.
@@ -29,7 +30,8 @@ impl Theme {
         }
     }
 
-    /// A theme by name; anything unknown is Bloom, the default.
+    /// A theme by name; anything unknown is Bloom, which was the default
+    /// before Glass: a look someone already has doesn't change by itself.
     pub fn parse(name: &str) -> Theme {
         match name.trim().to_ascii_lowercase().as_str() {
             "hive" => Theme::Hive,
@@ -39,6 +41,11 @@ impl Theme {
             _ => Theme::Bloom,
         }
     }
+}
+
+/// The theme of a settings file that names none: from before it was saved.
+pub(super) fn theme_unnamed() -> Theme {
+    Theme::Bloom
 }
 
 impl<'de> Deserialize<'de> for Theme {

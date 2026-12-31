@@ -225,7 +225,7 @@ Item {
                 height: 40
                 visible: page.hasAnyNotifications || searchInput.text.length > 0
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHigh))
+                color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
                 border.width: searchInput.activeFocus ? 2 : 1
                 border.color: searchInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
 
@@ -318,7 +318,7 @@ Item {
             height: confirmRow.height + 20
             visible: page.confirmClearAll && page.hasDismissible && page.searchQuery.length === 0
             radius: Theme.radiusMd
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHigh))
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: 1
             border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
 
@@ -385,9 +385,9 @@ Item {
             height: toastsOffRow.height + 20
             visible: !Appearance.toastsEnabled && page.notificationsAvailable
             radius: Theme.radiusMd
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHigh))
-            border.width: Theme.graphite || Theme.glass ? 1 : 0
-            border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
+            border.width: Theme.graphite ? 1 : 0
+            border.color: Theme.outlineVariant
             Row {
                 id: toastsOffRow
                 anchors.left: parent.left

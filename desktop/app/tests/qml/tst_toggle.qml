@@ -73,13 +73,6 @@ Item {
         return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b)
     }
 
-    // `top` drawn over the opaque `bottom`.
-    function over(top, bottom) {
-        const a = top.a
-        return Qt.rgba(top.r * a + bottom.r * (1 - a), top.g * a + bottom.g * (1 - a),
-                       top.b * a + bottom.b * (1 - a), 1)
-    }
-
     function contrast(a, b) {
         const la = luminance(a)
         const lb = luminance(b)
@@ -337,27 +330,26 @@ Item {
             compare(shown.scale, 1)
         }
 
-        function test_light_glass_off_state_has_contrast() {
+        function test_glass_switch_has_contrast_data() {
+            return [{ tag: "light off", mode: "light", on: false }, { tag: "light on", mode: "light", on: true },
+                    { tag: "dark off", mode: "dark", on: false }, { tag: "dark on", mode: "dark", on: true }]
+        }
+        function test_glass_switch_has_contrast(data) {
             Preferences.theme = "glass"
-            Preferences.colorMode = "light"
-            toggle.checked = false
+            Preferences.colorMode = data.mode
+            toggle.checked = data.on
             const track = findChild(toggle, "toggleTrack")
             const thumb = findChild(toggle, "toggleThumb")
             verify(track !== null && thumb !== null)
-            // The colors fade into the new theme.
-            wait(Theme.fadeFast + 200)
-            // A white and a light grey wallpaper behind the glass card.
-            for (const behind of [Qt.rgba(1, 1, 1, 1), Qt.rgba(0.78, 0.78, 0.78, 1)]) {
-                for (const seed of ["", "honey", "black"]) {
-                    Preferences.seed = seed
-                    const card = root.over(Theme.cardColor, behind)
-                    const well = root.over(track.color, card)
-                    const knob = root.over(thumb.color, well)
-                    const trackRatio = root.contrast(well, card)
-                    const thumbRatio = root.contrast(knob, well)
-                    verify(trackRatio >= 3, "track on the card is " + trackRatio.toFixed(2) + ":1 (seed '" + seed + "')")
-                    verify(thumbRatio >= 3, "thumb on the track is " + thumbRatio.toFixed(2) + ":1 (seed '" + seed + "')")
-                }
+            for (const seed of ["", "honey", "sage", "black"]) {
+                Preferences.seed = seed
+                // The colors fade into the new theme.
+                wait(Theme.fadeFast + 200)
+                compare(track.color.a, 1, "a switch is content, and opaque")
+                const trackRatio = root.contrast(track.color, Theme.cardColor)
+                const thumbRatio = root.contrast(thumb.color, track.color)
+                verify(trackRatio >= 3, "track on the card is " + trackRatio.toFixed(2) + ":1 (seed '" + seed + "')")
+                verify(thumbRatio >= 3, "thumb on the track is " + thumbRatio.toFixed(2) + ":1 (seed '" + seed + "')")
             }
         }
     }

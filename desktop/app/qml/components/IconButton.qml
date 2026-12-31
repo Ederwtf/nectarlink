@@ -84,9 +84,7 @@ FocusScope {
         radius: Theme.pill(height)
         color: button.danger ? Theme.error
             : button.filled ? (Theme.graphite ? Theme.surfaceContent : Theme.primary)
-            : button.tonal ? (Theme.glass
-                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12))
-                : Theme.secondaryContainer)
+            : button.tonal ? Theme.secondaryContainer
             : "transparent"
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         border.width: Theme.graphite && button.hasText ? 1 : 0
@@ -99,13 +97,6 @@ FocusScope {
             visible: button.lit
             radius: parent.radius
             color: Qt.rgba(button.iconColor.r, button.iconColor.g, button.iconColor.b, 0.22)
-        }
-        GlassRim {
-            visible: Theme.glass && (button.tonal || button.filled) && width > 0 && height > 0
-            radius: body.radius
-            sheen: button.filled ? 0.85 : 1.0
-            strength: mouse.pressed ? 1.4 : (mouse.containsMouse ? 1.25 : 0.95)
-            Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         }
 
         Rectangle {

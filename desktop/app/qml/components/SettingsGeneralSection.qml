@@ -395,8 +395,8 @@ SettingsSection {
                                     width: trigChipRow.implicitWidth + 16
                                     radius: 15
                                     color: shownOn
-                                        ? (Theme.glass ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16) : Theme.secondaryContainer)
-                                        : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+                                        ? (Theme.glass ? Theme.primaryContainer : Theme.secondaryContainer)
+                                        : Theme.surfaceContainerHigh
                                     border.width: Theme.focusVisible(trigChip) ? 2 : 1
                                     border.color: shownOn || Theme.focusVisible(trigChip) ? Theme.primary : Theme.cardBorder
                                     activeFocusOnTab: true

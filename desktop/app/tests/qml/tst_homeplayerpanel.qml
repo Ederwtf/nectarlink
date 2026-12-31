@@ -105,9 +105,8 @@ Item {
                 verify(player !== null, entry.name)
                 verify(!player.embeddedInHero, entry.name + " does not paint a nested hero box")
                 verify(player.bare, entry.name + " sits bare on its card")
-                const rim = named(player, "cardGlassRim")
                 const glow = named(player, "cardArtBackdrop")
-                verify(rim !== null && glow !== null, entry.name)
+                verify(glow !== null, entry.name)
                 for (const mode of ["light", "dark"]) {
                     Preferences.colorMode = mode
                     for (const theme of themes) {
@@ -115,7 +114,6 @@ Item {
                         const where = entry.name + " in " + theme + " " + mode
                         tryVerify(() => player.color.a === 0, 1000, "no fill for " + where)
                         compare(player.border.width, 0, "no border for " + where)
-                        verify(!rim.visible, "no glass rim for " + where)
                         verify(!glow.visible, "no artwork glow for " + where)
                         compare(player.padding, 0, "no extra inset for " + where)
                     }

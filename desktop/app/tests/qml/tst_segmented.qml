@@ -339,8 +339,7 @@ Item {
             if (Theme.fluent)
                 return Theme.dark ? Qt.rgba(1, 1, 1, 0.084) : "#FFFFFF"
             if (Theme.glass)
-                return Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.88),
-                               Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.22 : 0.10))
+                return Theme.dark ? Qt.lighter(Theme.surfaceContainerHighest, 1.45) : "#FFFFFF"
             return Theme.hive ? Theme.primaryContainer : Theme.surface
         }
 

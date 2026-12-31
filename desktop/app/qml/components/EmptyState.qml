@@ -39,9 +39,9 @@ Item {
             visible: empty.iconPath.length > 0
             width: 48; height: 48
             radius: Theme.graphite ? Theme.radiusSm : 24
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.secondaryContainer))
-            border.width: Theme.graphite || Theme.glass ? 1 : 0
-            border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.secondaryContainer)
+            border.width: Theme.graphite ? 1 : 0
+            border.color: Theme.outlineVariant
             Icon {
                 anchors.centerIn: parent
                 size: Theme.iconLg

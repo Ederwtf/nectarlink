@@ -66,13 +66,11 @@ Rectangle {
     height: 44
     radius: Theme.pill(height)
     color: Theme.glass
-        ? (Theme.dark ? Qt.rgba(0.08, 0.09, 0.11, 0.84) : Qt.rgba(0.98, 0.98, 1.0, 0.88))
+        ? Theme.menuSurface
         : Theme.surfaceContent
 
     GlassRim {
         radius: toast.radius
-        strength: 1.2
-        sheen: 1.0
     }
 
     Accessible.role: Accessible.AlertMessage

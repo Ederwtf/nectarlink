@@ -6,8 +6,8 @@ import app.nectarlink
 
 // AMOLED stays scoped to the themes that offer it (never leaking into Fluent,
 // and Hive gets its own warm blacks rather than the cool ones), Glass keeps
-// translucent surfaces even when AMOLED deepens its tint, and each theme asks
-// for the Windows backdrop it should have.
+// its content opaque and only its bars see-through, and each theme asks for
+// the Windows backdrop it should have.
 Item {
     id: root
     width: 200
@@ -70,7 +70,7 @@ Item {
             Appearance.contrastColors = ""
         }
 
-        // Glass is translucent by design: turning the Mica switch off (in
+        // Glass's bars are translucent by design: turning the Mica switch off (in
         // another theme, or before Glass followed it) never makes it opaque.
         function test_percent_prefix_is_not_another_argument() {
             for (const level of [1, 2])
@@ -240,7 +240,7 @@ Item {
             Preferences.colorMode = "dark"
             Preferences.seed = "black"
             Preferences.amoled = true
-            for (const look of ["graphite", "bloom", "glass"]) {
+            for (const look of ["graphite", "bloom"]) {
                 Preferences.theme = look
                 verify(!Theme.hiveAmoled, look)
                 compare(Theme.surfaceContainer, Qt.color("#0A0B0E"), look)
@@ -313,27 +313,53 @@ Item {
             compare(Theme.surface, Qt.color("#000000"))
         }
 
-        function test_glass_amoled_keeps_translucent_surfaces() {
-            Preferences.colorMode = "dark"
+        function test_glass_is_only_on_what_floats_data() {
+            const rows = []
+            for (const seed of ["honey", "sage", "lavender", "ocean", "black"]) {
+                for (const mode of ["light", "dark"])
+                    rows.push({ tag: mode + " " + seed, mode: mode, seed: seed, black: false })
+            }
+            rows.push({ tag: "pure black", mode: "dark", seed: "black", black: true })
+            return rows
+        }
+        function test_glass_is_only_on_what_floats(data) {
             Preferences.theme = "glass"
-            Preferences.seed = "black"
-            Preferences.amoled = true
+            Preferences.colorMode = data.mode
+            Preferences.seed = data.seed
+            Preferences.amoled = data.black
 
-            verify(Theme.cardColor.a < 1.0, "Glass AMOLED cards stay translucent: " + Theme.cardColor.a)
-            verify(Theme.heroColor.a < 1.0, "Glass AMOLED hero stays translucent: " + Theme.heroColor.a)
-            verify(Theme.railColor.a < 1.0, "Glass AMOLED rail stays translucent: " + Theme.railColor.a)
-            verify(Theme.tileColor.a < 1.0, "Glass AMOLED tiles stay translucent: " + Theme.tileColor.a)
+            // The content is opaque, and each step stands out from the one under it.
+            for (const role of ["surface", "cardColor", "heroColor", "homeCardColor", "tileColor", "homeTileColor", "paneColor", "menuSurface"])
+                compare(Theme[role].a, 1, role)
+            verify(!Qt.colorEqual(Theme.cardColor, Theme.surface), "a card on the page")
+            verify(!Qt.colorEqual(Theme.tileColor, Theme.cardColor), "a tile on a card")
+            verify(!Qt.colorEqual(Theme.pageFill(Theme.tileColor), Theme.surface), "a field on the page")
+            compare(Theme.cardBorder.a, 0, "a card has no line round it")
+            // The surfaces don't take the accent.
+            for (const role of ["surface", "cardColor", "tileColor", "chromeColor"]) {
+                const c = Theme[role]
+                verify(Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 0.04, role + " is neutral: " + c)
+            }
+
+            // The bars are glass, and read over a white, a black and a loud backdrop.
+            verify(Theme.chromeOpacity < 1 && Theme.chromeOpacity >= 0.6, "the bars: " + Theme.chromeOpacity)
+            for (const behind of ["#FFFFFF", "#000000", "#2060E0", "#E03020"]) {
+                const bar = Qt.tint(behind, Qt.alpha(Theme.chromeColor, Theme.chromeOpacity))
+                const pair = [luminance(Theme.surfaceContent), luminance(bar)].sort((a, b) => b - a)
+                const ratio = (pair[0] + 0.05) / (pair[1] + 0.05)
+                verify(ratio >= 4.5, "a label over " + behind + ": " + ratio.toFixed(2) + ":1")
+            }
+            // Sheets dim the page and leave it recognizable.
+            verify(Theme.scrim.a < 0.51, "the scrim: " + Theme.scrim.a)
         }
 
-        function test_glass_light_keeps_luminous_translucent_surfaces() {
-            Preferences.colorMode = "light"
+        // Windows' high contrast takes the glass away altogether.
+        function test_high_contrast_has_no_glass() {
             Preferences.theme = "glass"
-            Preferences.seed = "honey"
-            Preferences.amoled = false
-
-            verify(Theme.cardColor.a < 1.0 && Theme.cardColor.a >= 0.45, "Glass light card stays luminous and translucent: " + Theme.cardColor.a)
-            verify(Theme.tileColor.a < 1.0 && Theme.tileColor.a >= 0.40, "Glass light tile stays luminous and translucent: " + Theme.tileColor.a)
-            verify(Theme.cardBorder.a >= 0.50, "Glass light specular hairline is crisp: " + Theme.cardBorder.a)
+            Appearance.contrastColors = JSON.stringify({ dark: true, window: "#000000", text: "#FFFFFF",
+                                                         highlight: "#FFFF00", highlightText: "#000000" })
+            verify(!Theme.glass && !Theme.backdropWanted)
+            compare(Theme.menuSurface.a, 1)
         }
     }
 }

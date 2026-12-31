@@ -71,6 +71,17 @@ fn every_theme_keeps_its_name() {
 }
 
 #[test]
+fn a_new_pc_starts_in_glass_and_a_saved_look_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(Settings::load(dir.path()).theme, Theme::Glass);
+    // Saved before the theme was: Bloom, the default of then.
+    fs::write(dir.path().join(FILE_NAME), r#"{ "colorMode": "dark" }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).theme, Theme::Bloom);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).theme, Theme::Bloom);
+}
+
+#[test]
 fn the_mirror_toolbar_keeps_its_row_unless_another_layout_was_picked() {
     assert_eq!(Settings::default().mirror_toolbar_layout, MirrorToolbarLayout::Top);
     for layout in [MirrorToolbarLayout::Top, MirrorToolbarLayout::Side, MirrorToolbarLayout::Compact] {

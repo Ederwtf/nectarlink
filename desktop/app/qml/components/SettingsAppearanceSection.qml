@@ -291,8 +291,8 @@ SettingsSection {
                                 height: 28
                                 width: inlineAmoledRow.implicitWidth + 16
                                 radius: 14
-                                color: Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh
-                                border.width: Theme.glass || Preferences.amoled ? 1 : 0
+                                color: Theme.surfaceContainerHigh
+                                border.width: Preferences.amoled ? 1 : 0
                                 border.color: Preferences.amoled ? Theme.primary : Theme.cardBorder
 
                                 Row {

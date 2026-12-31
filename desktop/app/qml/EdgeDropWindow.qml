@@ -148,7 +148,7 @@ Window {
             height: 46
             radius: Theme.pill(height)
             clip: true
-            color: Theme.surfaceContainerHigh
+            color: Theme.menuSurface
             border.width: 1
             border.color: Theme.outlineVariant
 
@@ -159,7 +159,7 @@ Window {
 
             GlassRim {
                 radius: pill.radius
-                strength: 1.1
+                elevated: false
             }
 
             Row {

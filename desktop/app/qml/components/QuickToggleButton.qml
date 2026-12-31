@@ -174,7 +174,7 @@ FocusScope {
         if (shownActive && !available)
             return Theme.graphite ? Theme.surfaceContainerHigh : Theme.secondaryContainer
         return Theme.graphite ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0)
-            : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+            : Theme.surfaceContainerHigh
     }
     readonly property color contentColor: {
         if (shownActive && available)
@@ -188,7 +188,7 @@ FocusScope {
     Behavior on _fill { ColorAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
     property color _content: contentColor
     Behavior on _content { ColorAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-    readonly property color _borderColor: Theme.focusVisible(qbtn) ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
+    readonly property color _borderColor: Theme.focusVisible(qbtn) ? Theme.primary : Theme.outlineVariant
     property color _border: _borderColor
     Behavior on _border { ColorAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
 
@@ -211,7 +211,7 @@ FocusScope {
         anchors.fill: parent
         radius: Theme.radiusMd
         color: qbtn._fill
-        border.width: Theme.focusVisible(qbtn) ? 2 : (Theme.graphite || Theme.glass || (qbtn.shownActive && !qbtn.available) ? 1 : 0)
+        border.width: Theme.focusVisible(qbtn) ? 2 : (Theme.graphite || (qbtn.shownActive && !qbtn.available) ? 1 : 0)
         border.color: qbtn._border
         opacity: qbtn.available || qbtn.shownActive ? 1 : 0.55
         // The same press as the app's other controls.

@@ -129,6 +129,31 @@ const ROLES: &[&str] = &[
     "outlineVariant",
 ];
 
+/// The roles Glass has of its own; the others are the Bloom seed's.
+const NEUTRAL_ROLES: &[&str] = &[
+    "secondaryContainer",
+    "onSecondaryContainer",
+    "surface",
+    "surfaceContainerLow",
+    "surfaceContainer",
+    "surfaceContainerHigh",
+    "surfaceContainerHighest",
+    "onSurface",
+    "onSurfaceVariant",
+    "outline",
+    "outlineVariant",
+];
+
+/// Glass as it's drawn: a Bloom seed's palette with Glass's own surfaces.
+fn with_neutrals(seed: &Value, neutrals: &Value, name: &str) -> Result<Value> {
+    let mut palette = seed.as_object().with_context(|| format!("{name}: missing seed"))?.clone();
+    for role in NEUTRAL_ROLES {
+        let color = neutrals.get(*role).with_context(|| format!("{name}: missing {role}"))?;
+        palette.insert((*role).into(), color.clone());
+    }
+    Ok(Value::Object(palette))
+}
+
 /// Catches mistakes in the token file before they reach a theme.
 fn validate(tokens: &Value) -> Result<()> {
     let themes = tokens.get("themes").context("missing \"themes\"")?;
@@ -151,6 +176,18 @@ fn validate(tokens: &Value) -> Result<()> {
             let name = format!("{theme}.{variant}");
             check_palette(Some(palette), &name)?;
             check_contrast(Some(palette), Some(palette), &name)?;
+        }
+    }
+    // Glass: every seed's accent over every one of its surfaces.
+    for (variant, mode) in [("light", "light"), ("dark", "dark"), ("black", "dark")] {
+        let neutrals = themes
+            .pointer(&format!("/glass/variants/{variant}"))
+            .with_context(|| format!("missing glass.{variant}"))?;
+        for (seed, def) in seeds {
+            let name = format!("glass.{variant} with {seed}");
+            let palette = with_neutrals(&def[mode], neutrals, &name)?;
+            check_palette(Some(&palette), &name)?;
+            check_contrast(Some(&palette), status.get(mode), &name)?;
         }
     }
     Ok(())
@@ -285,9 +322,13 @@ fn kotlin_color(hex: &str) -> String {
 
 /// A `Palette(...)` expression, its lines indented by `indent` spaces.
 fn kotlin_palette(palette: &Value, indent: usize) -> Result<String> {
+    kotlin_roles("Palette", ROLES, palette, indent)
+}
+
+fn kotlin_roles(class: &str, roles: &[&str], palette: &Value, indent: usize) -> Result<String> {
     let pad = " ".repeat(indent);
-    let mut lines = vec!["Palette(".to_owned()];
-    for role in ROLES {
+    let mut lines = vec![format!("{class}(")];
+    for role in roles {
         let hex = palette.get(*role).and_then(Value::as_str).with_context(|| format!("missing {role}"))?;
         lines.push(format!("{pad}    {role} = {},", kotlin_color(hex)));
     }
@@ -328,6 +369,14 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
     out.extend([
         ")".into(),
         String::new(),
+        "/** Glass's own surfaces, the same whatever the accent. */".into(),
+        "@Immutable".into(),
+        "data class Neutrals(".into(),
+    ]);
+    out.extend(NEUTRAL_ROLES.iter().map(|r| format!("    val {r}: Color,")));
+    out.extend([
+        ")".into(),
+        String::new(),
         "/** A Bloom color preset: its seed swatch and light and dark palettes. */".into(),
         "@Immutable".into(),
         "data class Seed(val color: Color, val light: Palette, val dark: Palette)".into(),
@@ -355,6 +404,26 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
     out.push(format!("    val graphitePaper = {}", kotlin_palette(&variants["paper"], 4)?));
     out.push(String::new());
     out.push(format!("    val graphiteSlate = {}", kotlin_palette(&variants["slate"], 4)?));
+    out.push(String::new());
+    let glass = tokens.pointer("/themes/glass").context("missing glass")?;
+    for (name, variant) in [("Light", "light"), ("Dark", "dark"), ("Black", "black")] {
+        let neutrals = &glass["variants"][variant];
+        out.push(format!("    val glass{name} = {}", kotlin_roles("Neutrals", NEUTRAL_ROLES, neutrals, 4)?));
+        out.push(String::new());
+    }
+    out.push("    // The glass itself (themes.glass.material): how opaque it is, and its lines.".into());
+    for part in ["bar", "edge", "line", "scrim"] {
+        for mode in ["light", "dark"] {
+            let value = glass
+                .pointer(&format!("/material/{part}/{mode}"))
+                .and_then(Value::as_f64)
+                .with_context(|| format!("missing glass material {part}.{mode}"))?;
+            let field = format!("GLASS_{}_{}", part.to_ascii_uppercase(), mode.to_ascii_uppercase());
+            out.push(format!("    const val {field} = {value}f"));
+        }
+    }
+    let blur = glass.pointer("/material/blur").and_then(Value::as_f64).context("missing glass blur")?;
+    out.push(format!("    const val GLASS_BLUR_DP = {blur}f"));
     out.push(String::new());
     let hive = tokens.pointer("/themes/hive/variants").context("missing hive variants")?;
     out.push(format!("    val hiveWax = {}", kotlin_palette(&hive["wax"], 4)?));
@@ -466,6 +535,16 @@ mod tests {
             assert!(kotlin.contains(&format!("\"{seed}\" to Seed(")), "{seed}");
         }
         assert!(kotlin.contains("primary = Color(0xFF8A5100)"));
+    }
+
+    #[test]
+    fn glass_is_checked_with_every_accent() {
+        let source = fs::read_to_string(repo_root().join(TOKENS)).unwrap();
+        let mut tokens: Value = serde_json::from_str(&source).unwrap();
+        tokens.pointer_mut("/themes/glass/variants/light").unwrap()["surfaceContainerHighest"] =
+            "#9A9AA0".into();
+        let err = validate(&tokens).unwrap_err().to_string();
+        assert!(err.contains("glass.light"), "{err}");
     }
 
     #[test]

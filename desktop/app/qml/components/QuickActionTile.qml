@@ -60,7 +60,7 @@ FocusScope {
     readonly property color fillColor: {
         if (active)
             return Theme.graphite ? Theme.surfaceContent : Theme.primary
-        return Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+        return Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
     }
     readonly property color contentColor: {
         if (active)
@@ -80,8 +80,8 @@ FocusScope {
         anchors.fill: parent
         radius: Theme.radiusMd
         color: tile.fillColor
-        border.width: Theme.graphite || Theme.glass ? 1 : 0
-        border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
+        border.width: Theme.graphite ? 1 : 0
+        border.color: Theme.outlineVariant
         opacity: tile.available || tile.active ? 1 : 0.55
         scale: tap.pressed && tile.available ? Theme.pressScale : 1
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }

@@ -35,16 +35,9 @@ Item {
         height: edge.value
         radius: Theme.radiusLg
         color: cardRoot.bare ? "transparent" : Theme.cardColor
-        // Glass draws its own lit rim (GlassRim) instead of a flat hairline.
-        border.width: !cardRoot.bare && (Theme.graphite || Theme.hive || Theme.fluent || Theme.ambientBlurActive || Theme.amoled) && !Theme.glass ? 1 : 0
+        border.width: !cardRoot.bare && (Theme.graphite || Theme.hive || Theme.fluent || Theme.coolBlack) ? 1 : 0
         border.color: Theme.cardBorder
         Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
-
-        GlassRim {
-            objectName: "cardGlassRim"
-            radius: surface.radius
-            visible: !cardRoot.bare && Theme.glass && width > 0 && height > 0
-        }
     }
 
     Item {

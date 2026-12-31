@@ -21,7 +21,7 @@ ColumnLayout {
         implicitHeight: releaseCol.implicitHeight + 28
         radius: Theme.radiusMd
         color: Theme.cardColor
-        border.width: 1
+        border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
 
         ColumnLayout {
@@ -118,7 +118,7 @@ ColumnLayout {
         implicitHeight: usbCol.implicitHeight + 28
         radius: Theme.radiusMd
         color: Theme.cardColor
-        border.width: 1
+        border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
 
         ColumnLayout {

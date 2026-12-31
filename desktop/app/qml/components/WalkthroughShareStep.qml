@@ -36,7 +36,7 @@ GridLayout {
         implicitHeight: rowsColumn.implicitHeight + 28
         radius: Theme.radiusLg
         color: Theme.cardColor
-        border.width: 1
+        border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
 
         ColumnLayout {

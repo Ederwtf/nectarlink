@@ -216,8 +216,10 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 40; height: 40
             radius: width / 2
-            color: chipMouse.containsMouse || rail.deviceMenuOpen ? Theme.secondaryContainer : Theme.surfaceContainerHigh
-            border.width: Theme.focusVisible(deviceChip) ? 2 : 1
+            readonly property bool lit: chipMouse.containsMouse || rail.deviceMenuOpen
+            color: Theme.glass ? Qt.alpha(Theme.glassFill, Theme.glassFill.a * (lit ? 1.6 : 1))
+                : lit ? Theme.secondaryContainer : Theme.surfaceContainerHigh
+            border.width: Theme.focusVisible(deviceChip) ? 2 : Theme.glass ? 0 : 1
             border.color: Theme.focusVisible(deviceChip) ? Theme.primary : Theme.outlineVariant
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
             // The row of the device shown gives its kind and whether it's online.
@@ -262,7 +264,8 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             text: rail.currentDeviceName
             role: "caption"
-            muted: true
+            // Full strength on glass, as the pages' labels are (NavItem).
+            muted: !Theme.glass
             elide: Text.ElideRight
         }
         MouseArea {

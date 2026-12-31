@@ -138,7 +138,7 @@ ModalLayer {
         parent: pop.place
         anchors.fill: parent
         radius: Theme.radiusLg
-        color: Theme.surfaceContainerHigh
+        color: Theme.menuSurface
         border.width: 1
         border.color: Theme.outlineVariant
         Accessible.role: Accessible.PopupMenu

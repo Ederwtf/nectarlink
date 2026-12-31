@@ -35,12 +35,10 @@ Rectangle {
     readonly property real glyphRoom: iconPath.length > 0 ? glyph.width + row.spacing : 0
     radius: Theme.pill(height)
     readonly property color selectedFill: Theme.graphite ? Theme.surfaceContent
-        : (Theme.glass
-            ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
-            : Theme.primaryContainer)
+        : Theme.primaryContainer
     readonly property color restFill: Theme.graphite ? "transparent"
         : (Theme.fluent ? Theme.controlFill
-            : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54) : restColor))
+            : (Theme.glass ? Theme.glassFill : restColor))
     readonly property color selectedEdge: Theme.graphite ? Theme.surfaceContent : Theme.primary
     readonly property color restEdge: Theme.fluent ? Theme.controlStroke : Theme.outlineVariant
     color: plates ? "transparent" : selected ? selectedFill : restFill
@@ -61,14 +59,6 @@ Rectangle {
     }
     scale: chip.interactive && mouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
     Lively on scale {}
-
-    GlassRim {
-        radius: chip.radius
-        elevated: chip.selected
-        sheen: chip.selected ? 1.05 : 0.75
-        strength: chip.interactive && mouse.pressed ? 1.4 : (chip.interactive && mouse.containsMouse ? 1.25 : (chip.selected ? 1.1 : 0.85))
-        Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-    }
 
     activeFocusOnTab: interactive && visible && enabled
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
@@ -127,8 +117,7 @@ Rectangle {
             text: chip.text
             role: "label"
             color: Theme.graphite ? (chip.selected ? Theme.surface : Theme.surfaceContent)
-                                  : (Theme.glass ? Theme.surfaceContent
-                                      : (chip.selected ? Theme.primaryContainerContent : Theme.surfaceContent))
+                                  : (chip.selected ? Theme.primaryContainerContent : Theme.surfaceContent)
             // With the fill, or the mark, that goes under it.
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         }

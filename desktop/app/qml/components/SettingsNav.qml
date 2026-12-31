@@ -92,14 +92,7 @@ Item {
             } : null
             radius: Theme.fluent ? 1.5 : Theme.radiusMd
             color: Theme.graphite ? Theme.surfaceContent
-                : (Theme.glass
-                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.72), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.24 : 0.14))
-                    : (Theme.fluent ? Theme.primary : Theme.pageFill(Theme.secondaryContainer)))
-            GlassRim {
-                visible: Theme.glass && width > 0 && height > 0
-                radius: mark.radius
-                elevated: false
-            }
+                : (Theme.fluent ? Theme.primary : Theme.pageFill(Theme.secondaryContainer))
         }
 
         Column {
@@ -170,8 +163,7 @@ Item {
                                 ? (navMouse.pressed ? Theme.subtleFillTertiary : (selected || isHovered ? Theme.subtleFillSecondary : "transparent"))
                                 // The marker behind it is its fill.
                                 : (isHovered && !selected
-                                    ? (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.08 : 0.36)
-                                        : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04))
+                                    ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04)
                                     : "transparent")
 
                             border.width: Theme.focusVisible(navItem) ? 2 : (Theme.graphite && selected ? 1 : 0)

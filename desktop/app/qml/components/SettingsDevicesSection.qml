@@ -268,9 +268,7 @@ SettingsSection {
                         width: 200
                         height: 32
                         radius: Theme.radiusSm
-                        color: Theme.glass
-                            ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(1, 1, 1, 0.50))
-                            : Theme.surfaceContainerHighest
+                        color: Theme.surfaceContainerHighest
                         border.width: ownNameInput.activeFocus ? 2 : 1
                         border.color: ownNameInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                         Field {

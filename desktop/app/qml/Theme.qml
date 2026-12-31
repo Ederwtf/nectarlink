@@ -4,8 +4,9 @@ pragma Singleton
 import QtQuick
 import app.nectarlink
 
-// The active theme: Bloom (Material You, seed presets, the default), Hive
-// (honey on charcoal or wax), Glass, Graphite (paper and slate), or Fluent
+// The active theme: Glass (opaque content under glass bars and sheets, the
+// default), Bloom (Material You, seed presets), Hive (honey on charcoal or
+// wax), Graphite (paper and slate), or Fluent
 // (Windows 11's own look), light or dark, resolved from Preferences and the system. Colors
 // come from Tokens (generated from docs/design/tokens.json); Material's
 // "onX" roles are named "xContent" because QML reserves the "on" prefix.
@@ -43,6 +44,8 @@ QtObject {
     readonly property bool bloomLight: !hive && !graphite && !glass && !fluent && !dark
     readonly property bool amoled: !contrast && dark && Preferences.amoled && !fluent && !hive
         && (graphite || Preferences.seed === "black")
+    // The cool blacks below, for the themes without a black palette of their own.
+    readonly property bool coolBlack: amoled && !glass
     // Hive dark with Pure black on: its own warm black ramp (tokens.json
     // "combBlack") rather than the cool one above, with hairlines in place
     // of glow.
@@ -176,7 +179,11 @@ QtObject {
             ? Tokens.data.themes.graphite.variants[dark ? "slate" : "paper"]
             : (fluent
                 ? Tokens.data.themes.fluent.variants[dark ? "dark" : "light"]
-                : seedColors[dark ? "dark" : "light"]))
+                : (glass
+                    // The accent is the seed's, the surfaces are Glass's own.
+                    ? Object.assign({}, seedColors[dark ? "dark" : "light"],
+                                    Tokens.data.themes.glass.variants[amoled ? "black" : dark ? "dark" : "light"])
+                    : seedColors[dark ? "dark" : "light"])))
     // By the palette itself, which may be the last theme's for a moment.
     readonly property var status: palette.warning ? palette : Tokens.data.themes.bloom.status[dark ? "dark" : "light"]
 
@@ -205,16 +212,16 @@ QtObject {
     readonly property color primaryContainerContent: fluent ? palette.onSurface : palette.onPrimaryContainer
     readonly property color secondaryContainer: palette.secondaryContainer
     readonly property color secondaryContainerContent: palette.onSecondaryContainer
-    readonly property color surface: amoled ? "#000000" : palette.surface
-    readonly property color surfaceLow: amoled ? "#050507" : palette.surfaceContainerLow
-    readonly property color surfaceContainerLow: amoled ? "#050507" : palette.surfaceContainerLow
-    readonly property color surfaceContainer: amoled ? "#0A0B0E" : palette.surfaceContainer
-    readonly property color surfaceContainerHigh: amoled ? "#121318" : palette.surfaceContainerHigh
-    readonly property color surfaceContainerHighest: amoled ? "#1A1C23" : palette.surfaceContainerHighest
+    readonly property color surface: coolBlack ? "#000000" : palette.surface
+    readonly property color surfaceLow: coolBlack ? "#050507" : palette.surfaceContainerLow
+    readonly property color surfaceContainerLow: coolBlack ? "#050507" : palette.surfaceContainerLow
+    readonly property color surfaceContainer: coolBlack ? "#0A0B0E" : palette.surfaceContainer
+    readonly property color surfaceContainerHigh: coolBlack ? "#121318" : palette.surfaceContainerHigh
+    readonly property color surfaceContainerHighest: coolBlack ? "#1A1C23" : palette.surfaceContainerHighest
     readonly property color surfaceContent: palette.onSurface
     readonly property color surfaceContentVariant: palette.onSurfaceVariant
     readonly property color outline: palette.outline
-    readonly property color outlineVariant: amoled ? "#22242C" : palette.outlineVariant
+    readonly property color outlineVariant: coolBlack ? "#22242C" : palette.outlineVariant
     // Success never gets its own (green) color: it uses the theme's ink.
     readonly property color success: primary
     readonly property color warning: status.warning
@@ -225,9 +232,30 @@ QtObject {
     readonly property color errorContainer: Qt.tint(surfaceContainerHigh, Qt.rgba(error.r, error.g, error.b, dark ? 0.22 : 0.14))
     readonly property color errorContainerContent: surfaceContent
 
-    // Menus sit above content. Keep the Glass tint over an opaque surface so
-    // photos and the desktop wallpaper never bleed through the text.
-    readonly property color menuSurface: glass ? Qt.tint(surfaceContainerHigh, cardColor) : surfaceContainerHigh
+    // Menus sit above content, and are opaque: photos and the desktop
+    // wallpaper never bleed through the text.
+    readonly property color menuSurface: glass && !dark ? surfaceContainer : surfaceContainerHigh
+
+    // ---- Glass (tokens.json "themes.glass") ----
+    // Two layers. The content, cards and rows and fields, is opaque. What
+    // floats over it is glass: the side bar and the title bar, which the
+    // window's backdrop shows through, sheets, menus and notices.
+    readonly property var material: Tokens.data.themes.glass.material
+    // The side bar's and the title bar's own color, a step from the page's.
+    readonly property color chromeColor: dark ? surfaceContainer : surfaceContainerHigh
+    // How much of it there is over the backdrop: enough for text to read
+    // over any wallpaper.
+    readonly property real chromeOpacity: material.bar[dark ? "dark" : "light"]
+    // A sheet's, a step from the fields and rows in it. Opaque, as a menu's:
+    // nothing blurs what's behind them, and its text would show through.
+    readonly property color paneColor: surfaceContainer
+    // The two lines round a pane of glass (GlassRim): its lit edge, and what
+    // sets that off from a light page.
+    readonly property color glassEdge: Qt.rgba(1, 1, 1, material.edge[dark ? "dark" : "light"])
+    readonly property color glassLine: Qt.rgba(0, 0, 0, material.line[dark ? "dark" : "light"])
+    // A control standing on glass, or under the pointer: a plain fill, never
+    // glass again.
+    readonly property color glassFill: Qt.rgba(surfaceContent.r, surfaceContent.g, surfaceContent.b, dark ? 0.10 : 0.07)
 
     // ---- Component colors (docs/design/assets/nl.css) ----
     // Hive: nearly opaque, so the comb shows through as texture without
@@ -243,18 +271,7 @@ QtObject {
         })()
         : graphite ? "transparent"
         : (glass
-            ? (dark
-                ? Qt.tint(
-                    Qt.tint(
-                        Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, amoled ? 0.48 : 0.34),
-                        Qt.rgba(1, 1, 1, amoled ? 0.045 : 0.06)
-                    ),
-                    Qt.rgba(primary.r, primary.g, primary.b, 0.06)
-                )
-                : Qt.tint(
-                    Qt.rgba(1, 1, 1, 0.58),
-                    Qt.rgba(primary.r, primary.g, primary.b, 0.05)
-                ))
+            ? surfaceContainer
             : (amoled
                 ? Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.08))
                 : (bloomLight ? surface : tonedSurface)))
@@ -265,17 +282,16 @@ QtObject {
         Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.28 : 0.36) : (dark ? 0.16 : 0.22)))
     // What a filled box straight on the page (a search field, a bubble that
     // came in, a row under the pointer) is drawn in: `fill` where that stands
-    // out, and the cards' light tone on Bloom's deeper light page.
-    function pageFill(fill) { return bloomLight ? surface : fill }
+    // out, and the cards' tone on Bloom's deeper light page and in Glass.
+    function pageFill(fill) { return bloomLight ? surface : glass ? surfaceContainer : fill }
     // Hive: a faint honey edge, like wax around a cell.
     readonly property color cardBorder: fluent
         ? (dark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.059))
         : hive
         ? Qt.rgba(primary.r, primary.g, primary.b, hiveAmoled ? 0.20 : (dark ? 0.14 : 0.16))
         : graphite ? outlineVariant
-        : (glass
-            ? (dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.58))
-            : (amoled ? "#1D1F27" : "transparent"))
+        // Glass: a card stands out by its fill, without a line.
+        : (coolBlack ? "#1D1F27" : "transparent")
     readonly property color tileColor: fluent
         ? (dark ? Qt.rgba(1, 1, 1, 0.061) : Qt.rgba(1, 1, 1, 0.70))
         : hive
@@ -283,10 +299,7 @@ QtObject {
                                                 hiveAmoled ? 0.12 : (dark ? 0.14 : 0.20)))
         : graphite ? "transparent"
         : (glass
-            ? Qt.tint(
-                Qt.rgba(1, 1, 1, dark ? (amoled ? 0.07 : 0.095) : 0.54),
-                Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.07 : 0.05)
-            )
+            ? surfaceContainerHigh
             : (bloomLight ? secondaryContainer
                 : amoled
                 ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.10))
@@ -305,31 +318,29 @@ QtObject {
         ? Qt.tint(surface, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
                                    hiveAmoled ? 0.42 : (dark ? 0.55 : 0.62)))
         : graphite ? "transparent"
+        : glass ? cardColor
         : Qt.tint(
-            ambientBlurActive
-                ? Qt.rgba(surface.r, surface.g, surface.b, glass ? (amoled ? 0.44 : (dark ? 0.30 : 0.46)) : (dark ? 0.65 : 0.72))
-                : (amoled ? "#090A0E" : surface),
-            Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.26 : 0.32) : (amoled ? 0.32 : 0.68))
+            amoled ? "#090A0E" : surface,
+            Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, amoled ? 0.32 : 0.68)
         )
     // The hero's edge where it draws one (HomeCardFrame): Hive AMOLED's deep
     // honey card gets a honey hairline instead of glowing.
     readonly property color heroBorder: hiveAmoled ? Qt.rgba(primary.r, primary.g, primary.b, 0.22) : outlineVariant
-    readonly property color heroContent: graphite || fluent ? surfaceContent : primaryContainerContent
-    // Hive's rail is the comb itself; Fluent's sits straight on Mica.
-    readonly property color railColor: graphite || hive || fluent ? "transparent"
-        : (glass
-            ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, amoled ? 0.40 : (dark ? 0.28 : 0.42))
+    readonly property color heroContent: graphite || fluent || glass ? surfaceContent : primaryContainerContent
+    // Hive's rail is the comb itself; Fluent's sits straight on Mica, and
+    // Glass's on the window's one pane, which the title bar is on too.
+    readonly property color railColor: graphite || hive || fluent || glass ? "transparent"
             : (amoled
                 ? "#030305"
                 : Qt.tint(
                     surfaceLow,
                     Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.24 : 0.32) : (dark ? 0.14 : 0.18))
-                )))
+                ))
     readonly property color indicator: graphite ? surfaceContent
         : (hive ? primaryContainer : (fluent ? subtleFillSecondary : secondaryContainer))
     // The side bar's mark on the page that's shown.
     readonly property color railMark: glass
-        ? Qt.tint(Qt.rgba(1, 1, 1, dark ? 0.16 : 0.78), Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.26 : 0.18))
+        ? Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.20 : 0.12)
         : (fluent ? primary : indicator)
     readonly property color indicatorContent: graphite ? surface
         : (hive ? primaryContainerContent : (fluent ? surfaceContent : secondaryContainerContent))
@@ -357,12 +368,13 @@ QtObject {
     // The token includes the CSS offset, which Button draws separately.
     readonly property color buttonShadow: graphite ? String(palette.buttonShadow || "transparent").split(" ").pop() : "transparent"
     // Black over black needs more to dim what's behind.
-    readonly property color scrim: Qt.rgba(0, 0, 0, hiveAmoled ? 0.72 : (dark ? 0.5 : 0.32))
+    readonly property color scrim: Qt.rgba(0, 0, 0, glass ? material.scrim[dark ? "dark" : "light"] : hiveAmoled ? 0.72 : (dark ? 0.5 : 0.32))
 
     // ---- Shape ----
     readonly property var shape: graphite ? Tokens.data.themes.graphite.shape
         : (hive ? Tokens.data.themes.hive.shape
-            : (fluent ? Tokens.data.themes.fluent.shape : Tokens.data.themes.bloom.shape))
+            : (fluent ? Tokens.data.themes.fluent.shape
+                : (glass ? Tokens.data.themes.glass.shape : Tokens.data.themes.bloom.shape)))
     readonly property int radiusXs: shape.xs
     readonly property int radiusSm: shape.sm
     readonly property int radiusMd: shape.md

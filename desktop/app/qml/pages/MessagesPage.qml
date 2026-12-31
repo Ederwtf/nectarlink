@@ -1086,9 +1086,9 @@ Item {
             anchors.rightMargin: 16
             height: 38
             radius: Theme.graphite ? Theme.radiusSm : height / 2
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
-            border.width: search.activeFocus ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
-            border.color: search.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHighest)
+            border.width: search.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
+            border.color: search.activeFocus ? Theme.primary : Theme.outlineVariant
             Icon {
                 id: searchIcon
                 anchors.left: parent.left

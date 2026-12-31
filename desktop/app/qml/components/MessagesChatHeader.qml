@@ -210,7 +210,7 @@ Item {
                         : rcLabel.implicitWidth + 38
                     radius: height / 2
                     color: Theme.secondaryContainer
-                    border.width: Theme.graphite || Theme.glass ? 1 : 0
+                    border.width: Theme.graphite ? 1 : 0
                     border.color: Theme.outlineVariant
                     Txt {
                         id: rcLabel

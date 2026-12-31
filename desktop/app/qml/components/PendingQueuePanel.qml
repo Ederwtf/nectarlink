@@ -206,7 +206,7 @@ ModalLayer {
             width: parent.width
             height: edge.value
             radius: Theme.radiusLg
-            color: Theme.surfaceContainerHigh
+            color: Theme.menuSurface
             border.width: 1
             border.color: Theme.outlineVariant
         }

@@ -93,7 +93,8 @@ NativeWindow {
             : (Theme.hive
                 ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
                 : (Theme.glass
-                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.amoled ? 0.44 : (Theme.dark ? 0.40 : 0.54))
+                    // The content is opaque; the glass is round it.
+                    ? Theme.surface
                     : (Theme.amoled
                         ? "#07080C"
                         : (Theme.graphite
@@ -108,9 +109,11 @@ NativeWindow {
     }
     // The same as one solid color, for a page's picture while it moves
     // (PageHost). See-through where something else shows there too: the comb,
-    // the desktop, or a cover's glow in Glass.
+    // or the desktop.
     function solidPagesColor(key) {
-        if (Theme.hive || Theme.glass || window.micaVisible)
+        if (Theme.glass)
+            return window.pagesColor(key)
+        if (Theme.hive || window.micaVisible)
             return "transparent"
         return Qt.tint(window.windowSurface, Theme.fluent ? Theme.layerFill : window.pagesColor(key))
     }
@@ -662,6 +665,7 @@ NativeWindow {
     // theme's seed color is rich and clear), opaque otherwise.
     readonly property color windowSurface: Theme.graphite || Theme.amoled || Theme.hive || Theme.fluent
         ? Theme.surface
+        : Theme.glass ? Theme.chromeColor
         // The first-run pages are a page of their own: its tone (Bloom, light).
         : window.welcome && Theme.bloomLight ? Theme.tonedSurface
         : Qt.tint(
@@ -676,17 +680,15 @@ NativeWindow {
     Rectangle {
         anchors.fill: parent
         // Fluent: the backdrop itself, as WinUI apps show it; its solid color without one.
-        // Glass: airy optical wash over Desktop Acrylic so the sidebar and title bar feel
-        // like vibrant native glass, deepening cleanly in AMOLED mode.
+        // Glass: the backdrop too; MainArtworkAmbient has the pane's color over it.
         color: window.micaVisible && (Theme.glass || !Theme.amoled)
             ? Qt.rgba(
                 window.windowSurface.r,
                 window.windowSurface.g,
                 window.windowSurface.b,
-                Theme.fluent ? 0
-                    : (Theme.glass ? (Theme.amoled ? 0.34 : (Theme.dark ? 0.22 : 0.30))
-                        : (Theme.graphite ? (Theme.dark ? 0.36 : 0.44)
-                            : (Theme.dark ? 0.48 : 0.56)))
+                Theme.fluent || Theme.glass ? 0
+                    : (Theme.graphite ? (Theme.dark ? 0.36 : 0.44)
+                        : (Theme.dark ? 0.48 : 0.56))
             )
             : window.windowSurface
         Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
@@ -738,21 +740,10 @@ NativeWindow {
                && window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
     }
 
-    // Dynamic native GPU-blurred ambient layer when "Glass" theme mode is active.
+    // Glass: the pane the side bar and the title bar are on.
     MainArtworkAmbient {
         id: artworkAmbient
         window: window
-    }
-
-    // Glass: a crisp 1 px overhead specular light catch along the top edge of the window.
-    Rectangle {
-        visible: Theme.glass
-        z: 40
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 1
-        color: Theme.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.62)
     }
 
     // ---- Room for the rail and pages ----
@@ -917,33 +908,6 @@ NativeWindow {
             border.color: Theme.layerStroke
         }
 
-        // Glass: an elevated frosted content sheet separated from the airier
-        // vibrant rail and title bar by a crisp top-left specular bevel and dark keyline.
-        Rectangle {
-            visible: Theme.glass
-            x: -1
-            y: Theme.topBarHeight - 1
-            width: parent.width + 2
-            height: parent.height - Theme.topBarHeight + 2
-            topLeftRadius: main.rtl ? 0 : 19
-            topRightRadius: main.rtl ? 19 : 0
-            color: "transparent"
-            border.width: 1
-            border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.30) : Qt.rgba(0, 0, 0, 0.08)
-        }
-        Rectangle {
-            visible: Theme.glass
-            x: main.rtl ? -1 : 0
-            y: Theme.topBarHeight
-            width: parent.width + 1
-            height: parent.height - Theme.topBarHeight + 1
-            topLeftRadius: main.rtl ? 0 : 18
-            topRightRadius: main.rtl ? 18 : 0
-            color: "transparent"
-            border.width: 1
-            border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.72)
-        }
-
         MainTopBar {
             id: topBar
             window: window
@@ -987,21 +951,6 @@ NativeWindow {
             color: window.pagesColor(window.page)
             Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
-
-            // Glass: gentle overhead reflection across the top edge of the frosted content sheet.
-            Rectangle {
-                visible: Theme.glass
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 36
-                topLeftRadius: pages.topLeftRadius
-                topRightRadius: pages.topRightRadius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.05 : 0.24) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-                }
-            }
 
             // Each page is kept once visited, while the window is open (see
             // PageHost): coming back to one is instant. The slow ones are built
@@ -1051,6 +1000,14 @@ NativeWindow {
     }
 
     // ---- First run ----
+    // Glass: its pages have no bars, so there's nothing to see through.
+    Rectangle {
+        objectName: "firstRunPage"
+        anchors.fill: parent
+        visible: Theme.glass && window.welcome
+        color: Theme.surface
+    }
+
     Loader {
         anchors.fill: parent
         active: AppController.status !== "ready"

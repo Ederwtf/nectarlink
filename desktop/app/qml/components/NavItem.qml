@@ -94,9 +94,7 @@ FocusScope {
         anchors.rightMargin: 2
         radius: Theme.fluent ? 4 : Theme.radiusMd
         visible: item.lifted
-        color: Theme.glass
-            ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, Theme.dark ? 0.78 : 0.88)
-            : (Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest)
+        color: Theme.glass ? Theme.paneColor : (Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest)
         border.width: 1
         border.color: Theme.primary
         opacity: item.lifted ? 0.96 : 0
@@ -148,8 +146,8 @@ FocusScope {
             visible: !Theme.fluent
             color: chosen
                 ? Theme.railMark
-                : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.42) : Theme.surfaceContent)
-            opacity: chosen ? 1.0 : item.selected ? 0 : (item.activeHover || item.menuActive ? (Theme.glass ? 0.85 : 0.08) : 0.0)
+                : Theme.surfaceContent
+            opacity: chosen ? 1.0 : item.selected ? 0 : (item.activeHover || item.menuActive ? 0.08 : 0.0)
             border.width: 0
             Behavior on width {
                 enabled: !Theme.reduceMotion
@@ -163,14 +161,6 @@ FocusScope {
                 enabled: !Theme.reduceMotion
                 ColorAnimation { duration: Theme.fadeFast }
             }
-
-            GlassRim {
-                visible: Theme.glass && pillFill.chosen && width > 0 && height > 0
-                radius: pillFill.radius
-                strength: item.activeHover ? 1.35 : 1.1
-                sheen: 1.05
-                Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-            }
         }
 
         Icon {
@@ -180,7 +170,8 @@ FocusScope {
             size: Theme.iconLg
             name: item.iconPath
             filled: item.selected
-            color: Theme.fluent
+            // Glass: neutral on the bar, and the accent for the page that's shown.
+            color: Theme.fluent || Theme.glass
                 ? (item.selected ? Theme.primary : Theme.surfaceContent)
                 : (item.selected ? Theme.indicatorContent : (item.activeHover ? Theme.surfaceContent : Theme.surfaceContentVariant))
             // A stroke drawing grows a little when selected or hovered, as

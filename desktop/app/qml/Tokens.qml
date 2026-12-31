@@ -150,7 +150,7 @@ QtObject {
       "themes": {
         "bloom": {
           "defaultSeed": "honey",
-          "description": "Default. Minimal Material You: neutral surfaces, color only where it carries meaning.",
+          "description": "Minimal Material You: neutral surfaces, color only where it carries meaning.",
           "dynamicColor": true,
           "fonts": {
             "display": "Figtree",
@@ -446,6 +446,96 @@ QtObject {
               "surfaceContainerHighest": "#ECECEC",
               "surfaceContainerLow": "#F3F3F3",
               "warning": "#945700"
+            }
+          }
+        },
+        "glass": {
+          "description": "The default. Content is opaque and calm: white or dark cells on a neutral page. Only what floats over it is glass: the navigation, the title bar, sheets, menus and notices. Its accent is the Bloom color picked (preset, wallpaper, artwork or phone); its surfaces never take it.",
+          "dynamicColor": true,
+          "fonts": {
+            "display": "Figtree",
+            "label": "Figtree",
+            "mono": "Space Mono",
+            "ui": "Figtree"
+          },
+          "label": {
+            "case": "none",
+            "size": 12.5,
+            "tracking": 0,
+            "weight": 600
+          },
+          "material": {
+            "bar": {
+              "dark": 0.7,
+              "light": 0.72
+            },
+            "blur": 24,
+            "edge": {
+              "dark": 0.14,
+              "light": 0.7
+            },
+            "line": {
+              "dark": 0.32,
+              "light": 0.07
+            },
+            "scrim": {
+              "dark": 0.5,
+              "light": 0.28
+            }
+          },
+          "rules": [
+            "No glass on content: cards, rows, tiles, fields, chips and buttons are opaque fills.",
+            "No glass on glass: a control on a bar or a sheet is a plain fill, or nothing.",
+            "One edge round a pane of glass; no gradient painted on it.",
+            "The accent marks what can be done and what's selected. One filled button on a screen, two at most."
+          ],
+          "shape": {
+            "full": 999,
+            "lg": 22,
+            "md": 16,
+            "sm": 12,
+            "xl": 30,
+            "xs": 8
+          },
+          "variants": {
+            "black": {
+              "onSecondaryContainer": "#F2F2F6",
+              "onSurface": "#F4F4F7",
+              "onSurfaceVariant": "#ABABB4",
+              "outline": "#8E8E97",
+              "outlineVariant": "#303035",
+              "secondaryContainer": "#2A2A2F",
+              "surface": "#000000",
+              "surfaceContainer": "#151517",
+              "surfaceContainerHigh": "#202023",
+              "surfaceContainerHighest": "#2D2D32",
+              "surfaceContainerLow": "#000000"
+            },
+            "dark": {
+              "onSecondaryContainer": "#F2F2F6",
+              "onSurface": "#F4F4F7",
+              "onSurfaceVariant": "#ABABB4",
+              "outline": "#8E8E97",
+              "outlineVariant": "#38383D",
+              "secondaryContainer": "#34343A",
+              "surface": "#111113",
+              "surfaceContainer": "#1D1D20",
+              "surfaceContainerHigh": "#29292D",
+              "surfaceContainerHighest": "#36363B",
+              "surfaceContainerLow": "#111113"
+            },
+            "light": {
+              "onSecondaryContainer": "#1A1A1E",
+              "onSurface": "#111114",
+              "onSurfaceVariant": "#5A5A62",
+              "outline": "#82828A",
+              "outlineVariant": "#D6D6DC",
+              "secondaryContainer": "#E4E4EA",
+              "surface": "#F2F2F7",
+              "surfaceContainer": "#FFFFFF",
+              "surfaceContainerHigh": "#E9E9EF",
+              "surfaceContainerHighest": "#DFDFE6",
+              "surfaceContainerLow": "#F2F2F7"
             }
           }
         },

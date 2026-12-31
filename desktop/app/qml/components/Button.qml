@@ -63,16 +63,9 @@ FocusScope {
         }
         if (variant === "fill")
             return Theme.graphite ? Theme.surfaceContent : Theme.primary
-        if (variant === "tonal") {
-            if (Theme.glass)
-                return Qt.tint(
-                    Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64),
-                    Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12)
-                )
+        // Glass has no outlined button: a neutral fill is the quiet one.
+        if (variant === "tonal" || (variant === "outline" && Theme.glass))
             return Theme.secondaryContainer
-        }
-        if (variant === "outline" && Theme.glass)
-            return Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.48)
         return "transparent"
     }
     readonly property color foreground: {
@@ -86,7 +79,7 @@ FocusScope {
         if (variant === "fill")
             return Theme.graphite ? Theme.surface : Theme.primaryContent
         if (variant === "tonal")
-            return Theme.glass ? Theme.surfaceContent : Theme.secondaryContainerContent
+            return Theme.secondaryContainerContent
         if (variant === "text")
             return Theme.graphite ? Theme.surfaceContent : Theme.primary
         return Theme.surfaceContent
@@ -146,16 +139,6 @@ FocusScope {
             : (Theme.hive ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.42 : 0.38) : Theme.outline)
         scale: mouse.pressed && button.interactive ? Theme.pressScale : 1
         Lively on scale {}
-
-        // Glass: optical specular rim + overhead sheen that catches more light on hover/press.
-        GlassRim {
-            visible: Theme.glass && button.variant !== "text" && width > 0 && height > 0
-            radius: body.radius
-            sheen: button.variant === "outline" ? 0.65 : (button.variant === "fill" || button.variant === "danger" ? 0.85 : 1.05)
-            elevated: true
-            strength: !button.interactive ? 0.6 : (mouse.pressed ? 1.45 : (mouse.containsMouse ? 1.30 : 0.95))
-            Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        }
 
         // Hive: honey catches the light along the top of a filled button.
         Rectangle {

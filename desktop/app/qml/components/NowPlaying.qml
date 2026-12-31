@@ -151,12 +151,10 @@ Card {
     color: bare
         ? "transparent"
         : embeddedInHero
-        ? Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, Theme.glass ? (Theme.dark ? 0.46 : 0.56) : (Theme.dark ? 0.52 : 0.68))
+        ? Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, Theme.dark ? 0.52 : 0.68)
         : Theme.cardColor
-    border.width: bare ? 0 : embeddedInHero ? (Theme.glass ? 1 : 0) : (Theme.graphite || Theme.ambientBlurActive ? 1 : 0)
-    border.color: embeddedInHero
-        ? Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.34)
-        : Theme.cardBorder
+    border.width: bare ? 0 : embeddedInHero ? 0 : (Theme.graphite ? 1 : 0)
+    border.color: Theme.cardBorder
 
     implicitHeight: contentCol.implicitHeight + padding * 2
     height: implicitHeight

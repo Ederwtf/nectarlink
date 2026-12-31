@@ -182,7 +182,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
+                color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHighest)
                 border.width: 2
                 border.color: pane.pathMessage.length > 0 ? Theme.error : Theme.primary
             }
@@ -261,10 +261,10 @@ Item {
             height: 34
             clip: true
             radius: Theme.graphite ? Theme.radiusSm : height / 2
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHighest)
             readonly property bool ringed: searchField.activeFocus || Theme.focusVisible(searchBox)
-            border.width: ringed ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
-            border.color: ringed ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
+            border.width: ringed ? 2 : (Theme.graphite ? 1 : 0)
+            border.color: ringed ? Theme.primary : Theme.outlineVariant
             function open() {
                 pane.searchOpen = true
                 searchField.forceActiveFocus()

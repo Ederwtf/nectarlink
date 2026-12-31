@@ -126,17 +126,16 @@ FocusScope {
         width: 32; height: 32
         radius: width / 2
         scale: mouse.pressed && !item.lifted ? Theme.pressScale : 1.0
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Lively on scale {}
         // Selected: the rail's indicator, as a page's pill is drawn (Fluent
         // marks it with the accent pill instead).
         readonly property bool indicated: item.selected && !Theme.fluent
         color: indicated
-            ? (Theme.glass
-                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.62), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.22))
-                : Theme.indicator)
+            ? (Theme.glass ? Theme.railMark : Theme.indicator)
+            : Theme.glass ? Qt.alpha(Theme.glassFill, Theme.glassFill.a * (item.hovered || item.active || item.lifted ? 1.6 : 1))
             : (item.hovered || item.active || item.lifted ? Theme.secondaryContainer : Theme.surfaceContainerHigh)
-        border.width: 1
-        border.color: indicated && Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.28 : 0.78) : Theme.outlineVariant
+        border.width: Theme.glass ? 0 : 1
+        border.color: Theme.outlineVariant
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
 
         Icon {
@@ -145,7 +144,7 @@ FocusScope {
             opacity: item.dim ? 0.6 : 1
             name: !item.showingDevice ? Icons.more
                 : (item.kind === "tablet" || item.kind === "phone" ? Icons.phone : Icons.laptop)
-            color: circle.indicated ? Theme.indicatorContent
+            color: circle.indicated ? (Theme.glass ? Theme.primary : Theme.indicatorContent)
                 : (Theme.fluent && item.selected ? Theme.primary
                     : (item.hovered || item.active || item.lifted ? Theme.secondaryContainerContent : Theme.surfaceContent))
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }

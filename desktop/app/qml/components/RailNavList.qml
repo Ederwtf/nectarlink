@@ -442,12 +442,6 @@ Item {
         } : null
         radius: Theme.fluent ? 1.5 : Theme.pill(chosen ? chosen.markAt.height : 32)
         color: Theme.railMark
-        GlassRim {
-            visible: Theme.glass && width > 0 && height > 0
-            radius: mark.radius
-            strength: 1.1
-            sheen: 1.05
-        }
     }
 
     Repeater {

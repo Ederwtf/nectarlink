@@ -187,7 +187,7 @@ ModalLayer {
         }
     }
 
-    // Glass: outer 1 px dark contact keyline around the floating modal sheet.
+    // Glass: the outer line of its edge (GlassRim), which the card would clip.
     Rectangle {
         visible: Theme.glass
         anchors.centerIn: spot
@@ -196,7 +196,7 @@ ModalLayer {
         radius: card.radius + 1
         color: "transparent"
         border.width: 1
-        border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.46) : Qt.rgba(0, 0, 0, 0.12)
+        border.color: Theme.glassLine
         opacity: sheet.entrance
         transform: Translate { y: lift.value }
     }
@@ -241,17 +241,13 @@ ModalLayer {
         width: Math.min(sheet.cardWidth, sheet.width - 48)
         height: edge.value
         radius: Theme.radiusXl
-        color: Theme.glass
-            ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Theme.amoled ? 0.86 : (Theme.dark ? 0.82 : 0.90))
-            : Theme.surface
+        color: Theme.glass ? Theme.paneColor : Theme.surface
         border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
         clip: true
 
         GlassRim {
             radius: card.radius
-            strength: 1.15
-            sheen: 0.9
             elevated: false
         }
 

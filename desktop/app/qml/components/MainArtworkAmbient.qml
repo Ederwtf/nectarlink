@@ -5,8 +5,10 @@ import QtQuick.Window
 import QtQuick.Effects
 import app.nectarlink
 
-// The main window's Glass backdrop: a blurred colour mesh under a veil, so
-// cards and text stay crisp over it.
+// The pane the main window's side bar and title bar are on, in Glass: its own
+// color over the system's backdrop (Acrylic, a blurred compositor), with a
+// touch of the accent under it. The page covers the rest with its own opaque
+// color. Without a backdrop there's the same pane over that touch of accent.
 Item {
     id: artworkAmbient
     required property NativeWindow window
@@ -22,14 +24,11 @@ Item {
     // Fixed-resolution 256x256 ambient mesh + blur so window resizing never
     // reallocates full-window GPU blur FBOs on every pixel. Loaded only while
     // the ambient backdrop shows and GPU rendering is active.
-    // When Windows 11 Desktop Acrylic is active behind the window, keep the
-    // mesh subtle so it tints the glass optically without fogging the live blur.
+    // Subtler over the system's backdrop, which has colors of its own.
     Loader {
         anchors.fill: parent
         active: artworkAmbient.visible && !Theme.softwareRendering
-        opacity: window.micaVisible
-            ? (Theme.amoled ? 0.14 : (Theme.dark ? 0.22 : 0.18))
-            : (Theme.amoled ? 0.45 : 0.72)
+        opacity: window.micaVisible ? 0.12 : 0.40
         Behavior on opacity {
             enabled: !Theme.reduceMotion
             NumberAnimation { duration: 360; easing.type: Easing.OutCubic }
@@ -99,19 +98,10 @@ Item {
         }
     }
 
-    // Translucent surface veil so UI cards and typography stay crisp over the blurred backdrop.
+    // Glass's own color, enough of it for text to read over any wallpaper.
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(
-            Theme.surface.r,
-            Theme.surface.g,
-            Theme.surface.b,
-            Theme.glass
-                ? (window.micaVisible
-                    ? (Theme.amoled ? 0.20 : (Theme.dark ? 0.12 : 0.16))
-                    : (Theme.amoled ? 0.34 : (Theme.dark ? 0.24 : 0.28)))
-                : (Theme.dark ? 0.60 : 0.66)
-        )
+        color: Qt.alpha(Theme.chromeColor, Theme.chromeOpacity)
         Behavior on color {
             enabled: !Theme.reduceMotion
             ColorAnimation { duration: 360; easing.type: Easing.OutCubic }

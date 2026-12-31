@@ -424,9 +424,12 @@ fn loads_every_historical_settings_json_from_git_history() {
 
     // 8. Empty `{}` object and unknown legacy enum values (`"theme": "sepia"`, `"accent": "ultraviolet"`)
     // A settings file, even an empty one, is an existing install: the
-    // first close doesn't ask (#814).
+    // first close doesn't ask (#814), and it keeps the look it had.
     fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
-    assert_eq!(Settings::load(dir.path()), Settings { close_choice_made: true, ..Settings::default() });
+    assert_eq!(
+        Settings::load(dir.path()),
+        Settings { theme: Theme::Bloom, close_choice_made: true, ..Settings::default() }
+    );
 
     let unknown_enums = r#"{
             "theme": "sepia",
