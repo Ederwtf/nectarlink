@@ -265,15 +265,29 @@ public sealed class ShellController : IShell
         if (!IsTabVisible(_general.LastTab)) _general.LastTab = "home";
     }
 
+    GlassTuning? _glass;
+    /// <summary>The files in the glass folder, once there has been glass.</summary>
+    internal GlassTuning? Glass => _glass;
+    internal event Action? GlassTuned;
+
     /// <summary>What the notch is made of, its form and what its pill shows.</summary>
     void Wear()
     {
         SoundBars.Still = !_general.SoundBars;
-        var white = _general.Material == NotchMaterial.Black ? 0 : LiquidOptics.White(_general.GlassTint);
-        if (NotchLook.Behind(white)) ThemeManager.Apply(_general);
+        if (_general.Material != NotchMaterial.Black && _glass is null && !_store.ReadOnly)
+        {
+            _glass = new GlassTuning(GlassTuning.Folder, Dispatcher);
+            _glass.Changed += () => { Wear(); GlassTuned?.Invoke(); };
+            _glass.Start();
+        }
+        var tuned = _glass?.Config ?? GlassConfig.Standard;
+        var look = tuned.Look(_general.GlassTint, _general.AdaptiveGlass, _general.EcoGlass);
+        if (NotchLook.Behind(_general.Material == NotchMaterial.Black ? 0 : (float)look.White)) ThemeManager.Apply(_general);
+        NotchWindow.OpenRadius = tuned.CornerRadius ?? NotchWindow.PanelR;
         _w.Form = _general.Form;
-        _w.Look = LiquidLook.Standard with { White = white, Adapts = _general.AdaptiveGlass };
+        _w.Look = look;
         _w.Material = _general.Material;
+        _w.Reshape();
         _w.SetDetailed(_general.PillStyle == PillStyle.Detailed);
         Displays.Wear();
     }
@@ -636,6 +650,9 @@ public sealed class ShellController : IShell
 
     // ---------- game bar plumbing ----------
 
+    /// <summary>Something fills the notch's display, or no longer does: the glass rests meanwhile.</summary>
+    internal void SetCovered(bool covered) => _w.Covered = covered;
+
     internal void SetGameBarActive(bool active)
     {
         if (active == (_mode == ShellMode.GameBar)) return;
@@ -841,7 +858,7 @@ public sealed class ShellController : IShell
             case nameof(GeneralSettings.MonitorIndex): _w.SetMonitor(_general.MonitorIndex); break;
             case nameof(GeneralSettings.AccentColor) or nameof(GeneralSettings.Theme): ThemeManager.Apply(_general); break;
             case nameof(GeneralSettings.ReduceMotion): Motion.Refresh(_general.ReduceMotion); break;
-            case nameof(GeneralSettings.Material) or nameof(GeneralSettings.Form) or nameof(GeneralSettings.PillStyle) or nameof(GeneralSettings.GlassTint) or nameof(GeneralSettings.AdaptiveGlass): Wear(); break;
+            case nameof(GeneralSettings.Material) or nameof(GeneralSettings.Form) or nameof(GeneralSettings.PillStyle) or nameof(GeneralSettings.GlassTint) or nameof(GeneralSettings.AdaptiveGlass) or nameof(GeneralSettings.EcoGlass): Wear(); break;
             case nameof(GeneralSettings.SoundBars): SoundBars.Still = !_general.SoundBars; break;
             case nameof(GeneralSettings.StartWithWindows): if (!_store.ReadOnly) Autostart.Set(_general.StartWithWindows); break; // never in a snapshot run
             case nameof(GeneralSettings.OpenOn): if (OpensOnClick && !_fileDrag) _dwell?.Stop(); break; // a file drag still opens after the dwell

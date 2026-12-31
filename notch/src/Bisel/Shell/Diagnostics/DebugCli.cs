@@ -19,10 +19,10 @@ internal static class DebugCli
         Bisel.exe debug <command> [--<arg> <value>...]
 
         Talks to an instance started with --debug-control (the one named by BISEL_INSTANCE).
-        Commands: ping, state, open [--tab ID], close, select-tab --id ID, swipe --direction next|previous, settings [--section ID] [--close true],
+        Commands: ping, state, open [--tab ID], close, select-tab --id ID, settings [--section ID] [--close true],
           outline [--window panel|pill|settings], snapshot --path ABS.png [--window ...],
           press --id ID, type --text TEXT [--id ID], key --name NAME [--modifiers ctrl,alt,shift,cmd], hotkey --action toggle|search|game-mode, game-mode --mode auto|on|off, quit,
-          and the commands modules register (docs/windows/development.md, Debug channel)
+          and the commands modules register. state also says how many pictures the glass has drawn.
         Values are sent as strings; the channel reads true/false and numbers from them. A flag with no value means true.
 
         Exit codes: 0 ok, 1 the command failed, 3 no instance with the channel open, 4 bad usage.

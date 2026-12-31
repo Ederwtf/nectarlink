@@ -12,7 +12,7 @@ que se nombre aquí, y no usa sus logotipos. Los nombres se citan solo para deci
 - Licencia: MIT, Copyright (c) 2026 Soma Somorjai. El texto completo está en [LICENSE](LICENSE).
 - Qué se usa: la arquitectura de módulos, el puente nativo con Windows y con otros procesos, los ajustes, los proveedores de datos y el primer cristal. En Bisel son
   nuevos la ventana, el movimiento por resortes, la forma, los materiales, la píldora, la letra, los iconos, el diseño de las vistas, los ajustes y el módulo de
-  NectarLink. Se quitaron, entre otras partes, las actualizaciones, la analítica, los temas con imágenes y la calculadora.
+  NectarLink, que habla con su API local. Se quitaron, entre otras partes, las actualizaciones, la analítica, los temas con imágenes y la calculadora.
 
 ## V-Notch
 
@@ -27,6 +27,10 @@ El cálculo de la lente y de la luz del borde en `src/Bisel/Theme/Liquid/LiquidG
 
 - LiquidGlassWinUI, <https://github.com/luckyelysia/LiquidGlassWinUI>. MIT, Copyright (c) 2026 luckyelysia
 - liquid-glass-studio, <https://github.com/iyinchao/liquid-glass-studio>. MIT, Copyright (c) 2024 Charles Yin
+
+De BubuOS, <https://github.com/Hellomyfriend19/BubuOS> (versión `e6888f8`), MIT, Copyright (c) 2026 hellomyfriend19, vienen ideas de su `shader/glass.hlsl`: la unión suave
+de las piezas, el borde que mira hacia el eje del vidrio, el perfil ligero y los nombres de los ajustes. Su licencia MIT cubre solo `shader/`, `examples/`, `tools/` y parte
+de `docs/`. De su aplicación, su instalador, su vídeo y sus imágenes no se usa nada.
 
 ## Letra e iconos
 

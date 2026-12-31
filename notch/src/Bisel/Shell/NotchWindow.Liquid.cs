@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -29,6 +30,7 @@ public partial class NotchWindow
     bool _liquidUp, _liquidHides, _liquidLight;
     string? _liquidFailed;
     int _displayChanges;
+    bool _covered;
     bool _follows, _shapeChanges;
     TimeSpan _followed, _atRest;
     int _frames;
@@ -66,9 +68,11 @@ public partial class NotchWindow
     {
         ThemeManager.WindowsChanged += UpdateLiquid;
         IsVisibleChanged += (_, _) => RunLiquid();
+        GlassRelief.Changed += SyncLiquid;
         Closed += (_, _) =>
         {
             ThemeManager.WindowsChanged -= UpdateLiquid;
+            GlassRelief.Changed -= SyncLiquid;
             _material = NotchMaterial.Black;
             DropLiquid(closing: true);
         };
@@ -103,12 +107,35 @@ public partial class NotchWindow
             }
         }
         else RunLiquid();
-        LiquidStatus.Current.State = reason ?? (_liquidUp ? "on" : _liquid is null ? "ready" : "starting");
+        LiquidStatus.Current.State = reason ?? (_covered ? "covered" : _liquidUp ? "on" : _liquid is null ? "ready" : "starting");
         UpdateInk();
     }
 
+    /// <summary>Something fills the notch's display: a game, a video, a presentation. Nothing is captured and nothing drawn until it goes, whether or not the notch
+    /// becomes the game bar; it stands in ink meanwhile.</summary>
+    internal bool Covered
+    {
+        get => _covered;
+        set
+        {
+            if (_covered == value) return;
+            _covered = value;
+            Log.Info(value ? "Liquid glass rests: something fills the display" : "Liquid glass may go on");
+            UpdateLiquid();
+        }
+    }
+
+    /// <summary>For the debug channel: with nothing moving behind the notch, two answers a while apart hold the same numbers.</summary>
+    internal JsonObject GlassState(string? problem) => new()
+    {
+        ["state"] = LiquidStatus.Current.State, ["pictures"] = _liquid?.Drawn ?? 0, ["looks"] = _liquid?.Compared ?? 0, ["eco"] = _look.Eco, ["shader"] = _liquid is null ? 0 : LiquidCode.Current.Version, ["problem"] = problem,
+    };
+
+    /// <summary>The outline may have other corners now.</summary>
+    internal void Reshape() { if (_hwnd != 0 && !_running) Apply(); }
+
     /// <summary>There is something for the glass to show, or there will be in a moment.</summary>
-    bool NeedsLiquid => IsVisible && !IsCloaked && (_material == NotchMaterial.Glass || (_material == NotchMaterial.Melt && (_open || _over || _tall.Value > 0)));
+    bool NeedsLiquid => IsVisible && !IsCloaked && !_covered && (_material == NotchMaterial.Glass || (_material == NotchMaterial.Melt && (_open || _over || _tall.Value > 0)));
 
     /// <summary>The pointer came over the pill, so the panel may open in a moment: the first picture is ready by then.</summary>
     void WarmLiquid() { if (_material == NotchMaterial.Melt) UpdateLiquid(); }
@@ -281,12 +308,14 @@ public partial class NotchWindow
     /// <summary>The glass for what this window shows now, layout and render transforms included.</summary>
     internal LiquidFrame LiquidNow(LiquidLook look, double scale, int left, int top, int width, int height)
     {
-        var surface = LiquidOptics.Shape(Body.Contour, scale, look);
-        LiquidShape? drop = Body.Drip is { } d ? LiquidOptics.Shape(d, scale, look) : null;
+        // The scene is a list of primitives: the notch, the drop beside it, and the cards that ask to stand out.
+        var pieces = new List<LiquidShape>(4) { LiquidOptics.Shape(Body.Contour, scale, look) };
+        if (Body.Drip is { } d) pieces.Add(LiquidOptics.Shape(d, scale, look, Body.DripJoin));
+        if (_open || _tall.Value > 0) foreach (var (box, radius, raised) in GlassRelief.In(Root)) pieces.Add(LiquidOptics.Card(box, radius, raised * Clamp01(PanelLayer.Opacity), scale, look));
         // Where the surface will rest, so opening asks about the whole panel at once; a tucked pill still counts as a pill.
         var rest = SettledFrame(_open);
         rest.Height = Math.Max(rest.Height, PillH);
         rest.Scale(scale, scale);
-        return new LiquidFrame(left, top, width, height, scale, surface, drop) { Judged = rest, Look = look };
+        return new LiquidFrame(left, top, width, height, scale, new LiquidPieces([.. pieces])) { Judged = rest, Look = look };
     }
 }

@@ -202,7 +202,7 @@ internal sealed class Satellite : Window
         if (w <= 0) return;
         var (radius, ear) = NotchWindow.Corners(_form, h, 0, tuck);
         _surfaceShift.Y = _form == NotchForm.Island ? 6 * (1 - tuck) : 0;
-        _body.Show(new Contour(new Rect((_root.ActualWidth - w) / 2 + _surfaceShift.X, _surfaceShift.Y, w, h), radius, ear), null, 1, 0);
+        _body.Show(new Contour(new Rect((_root.ActualWidth - w) / 2 + _surfaceShift.X, _surfaceShift.Y, w, h), radius, ear), null, 0, 1, 0);
     }
 
     /// <summary>The content changed: re-measure once (coalesced), with the notch window's hysteresis.</summary>

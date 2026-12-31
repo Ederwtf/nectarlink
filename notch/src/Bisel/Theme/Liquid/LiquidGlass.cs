@@ -12,7 +12,7 @@ namespace Bisel.Theme.Liquid;
 /// </summary>
 internal sealed class LiquidGlass : IDisposable
 {
-    /// <summary>At most about 60 pictures a second for a busy display. A change of shape never waits.</summary>
+    /// <summary>At most about 60 steps a second while the glass turns light or dark. A busy display has its own limit (<see cref="LiquidLook.FrameMs"/>), a change of shape none.</summary>
     const int FrameMs = 15;
     /// <summary>While the notch moves, every shape is drawn from the newest picture anyway. Comparing one in between would only make the next shape wait for the
     /// graphics card's answer, so that comes once no new shape has come for this long.</summary>
@@ -42,6 +42,8 @@ internal sealed class LiquidGlass : IDisposable
     /// capture may start once it is cancelled.</summary>
     internal static Func<Direct3D, LiquidDisplay, IReadOnlyList<nint>, Action, CancellationToken, ILiquidSource> Open =
         (d3d, display, unseen, arrived, wanted) => new ScreenCapture(d3d, display, unseen, arrived, wanted);
+    /// <summary>Where the pictures go. Checks put a texture of their own here.</summary>
+    internal static Func<Direct3D, nint, ILiquidSink> Sink = (d3d, hwnd) => new LiquidSink(d3d, hwnd);
     /// <summary>How long a capture may take to give its first picture. Windows gives one at once, also of a still display.</summary>
     internal static int FirstMs = 5000;
     /// <summary>A shape was just shown: for measuring a run of the checks, null in the app. Called on the glass's thread.</summary>
@@ -67,6 +69,7 @@ internal sealed class LiquidGlass : IDisposable
     public LiquidGlass(nint hwnd, IReadOnlyList<nint> unseen, Action<bool, string?, CancellationToken> report, Action<bool, CancellationToken> toned)
     {
         (_hwnd, _unseen, _report, _toned) = (hwnd, unseen, report, toned);
+        LiquidCode.Changed += Recoded;
         _thread = new Thread(Work) { IsBackground = true, Name = "Liquid glass" };
         _thread.SetApartmentState(ApartmentState.MTA);
         _thread.Start();
@@ -105,8 +108,11 @@ internal sealed class LiquidGlass : IDisposable
         _wake.Set();
     }
 
+    void Recoded() => _wake.Set();
+
     public void Dispose()
     {
+        LiquidCode.Changed -= Recoded;
         _quit = true;
         CancellationTokenSource over;
         lock (_gate) over = _turn;
@@ -153,7 +159,7 @@ internal sealed class LiquidGlass : IDisposable
     {
         using var d3d = new Direct3D(Software);
         using var renderer = new LiquidRenderer(d3d);
-        using var sink = new LiquidSink(d3d, _hwnd);
+        using var sink = Sink(d3d, _hwnd);
         ILiquidSource? capture = null;
         LiquidFrame? drawn = null;
         // When the last picture was taken, when the capture started, when another may, and by when the first picture has to be there (0: none is waited for).
@@ -196,6 +202,7 @@ internal sealed class LiquidGlass : IDisposable
                 CancellationTokenSource turn;
                 lock (_gate) (frame, display, run, turn) = (_frame, _display, _run, _turn);
                 if (turn != _mine) { Drop(); (_mine, again, due) = (turn, 0, 0); }
+                if (!run) renderer.Rest(); // out of sight, or something fills the screen: no capture, no pictures, no graphics memory
                 if (!run || frame is null || display is null) continue;
                 var now = Environment.TickCount64;
                 if (capture is { Ended: true })
@@ -217,12 +224,12 @@ internal sealed class LiquidGlass : IDisposable
                 }
                 if (turn.IsCancellationRequested) continue; // whoever did that wakes this thread
 
-                var moved = frame != drawn;
+                var moved = renderer.Refresh() | frame != drawn; // another shader draws the same shape anew
                 if (moved) (quiet, capture.Slow, shaped) = (0, false, now); // first: what is behind its new place comes at the full rate
                 var changed = false;
                 if (capture.HasNews)
                 {
-                    var rest = Math.Max(FrameMs - (now - taken), drawn is null ? 0 : MovingMs - (now - shaped));
+                    var rest = Math.Max(frame.Look.FrameMs - (now - taken), drawn is null ? 0 : MovingMs - (now - shaped));
                     if (moved || rest <= 0)
                     {
                         taken = now;
@@ -302,8 +309,16 @@ internal sealed class LiquidGlass : IDisposable
     }
 }
 
+/// <summary>Where the glass is drawn to.</summary>
+internal interface ILiquidSink : IDisposable
+{
+    void Draw(LiquidFrame frame, Action<ComPointer> draw);
+    /// <summary>Shows nothing in place of what was drawn.</summary>
+    void Clear();
+}
+
 /// <summary>A window's swap chain: it shows what is drawn, with everything around the glass clear.</summary>
-internal sealed class LiquidSink : IDisposable
+internal sealed class LiquidSink : ILiquidSink
 {
     readonly Direct3D _d3d;
     readonly ComPointer _chain, _device, _shown;
@@ -328,7 +343,6 @@ internal sealed class LiquidSink : IDisposable
         Present(draw);
     }
 
-    /// <summary>Shows nothing in place of what was drawn.</summary>
     public void Clear()
     {
         if (!_drawn) return;

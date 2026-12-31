@@ -139,10 +139,10 @@ internal sealed unsafe partial class Direct3D : IDisposable
         return new ComPointer(p);
     }
 
-    /// <summary>A query that answers one thing: whether a draw touched any pixel.</summary>
+    /// <summary>A query that counts the pixels a draw touched. Asked only whether there are any; the count works on every driver, the yes-or-no kind does not.</summary>
     public ComPointer CreateOcclusion()
     {
-        var desc = (Query: 5, Misc: 0); // D3D11_QUERY_OCCLUSION_PREDICATE
+        var desc = (Query: 1, Misc: 0); // D3D11_QUERY_OCCLUSION
         nint p;
         Check(((delegate* unmanaged[Stdcall]<nint, void*, nint*, int>)Device[24])(Device.Ptr, &desc, &p));
         return new ComPointer(p);
@@ -156,8 +156,8 @@ internal sealed unsafe partial class Direct3D : IDisposable
     /// <summary>The answer, or null while the graphics card is not there yet.</summary>
     public bool? Answer(ComPointer query)
     {
-        int value;
-        var hr = ((delegate* unmanaged[Stdcall]<nint, nint, void*, uint, uint, int>)Context[29])(Context.Ptr, query.Ptr, &value, sizeof(int), 0);
+        ulong value;
+        var hr = ((delegate* unmanaged[Stdcall]<nint, nint, void*, uint, uint, int>)Context[29])(Context.Ptr, query.Ptr, &value, sizeof(ulong), 0);
         Check(hr);
         return hr == 0 ? value != 0 : null;
     }

@@ -17,6 +17,10 @@ internal sealed class NectarSettings
 /// <summary>
 /// The phone, through NectarLink on this PC: its battery, finding it, and sending it files, text and the clipboard. One request waits at NectarLink and is
 /// answered when something changes, or every 20 seconds: nothing is polled. While NectarLink is closed it is looked for every half minute, and when the panel opens.
+/// <para>What the card shows of the link: connection, battery and ringing (<c>GET /v1/widget</c>).</para>
+/// <para>TODO(nectarlink): transfers under way. The local API takes files (<c>POST /v1/send</c>) but has no answer that follows them while they run (<c>GET /v1/timeline</c> lists the finished ones); with one, the drop beside the
+/// pill can show their progress. TODO(nectarlink): the phone's notifications. <c>GET /v1/notifications</c> exists, only while "Notifications and messages" is on in
+/// NectarLink; Windows already shows them, and the Notifications tab reads them there.</para>
 /// </summary>
 internal sealed class NectarModule : INotchModule, ICadenceAware
 {

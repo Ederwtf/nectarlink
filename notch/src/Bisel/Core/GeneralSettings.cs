@@ -49,6 +49,8 @@ public sealed partial class GeneralSettings : ObservableObject
     [ObservableProperty] int _glassTint = 35;
     /// <summary>The glass turns light, and its text dark, over a light background. Off: it is always dark.</summary>
     [ObservableProperty] bool _adaptiveGlass;
+    /// <summary>Glass for a weak graphics chip: a smaller copy, fewer looks at it, fewer pictures.</summary>
+    [ObservableProperty] bool _ecoGlass;
 
     /// <summary>The five bars beside what plays move with its sound.</summary>
     [ObservableProperty] bool _soundBars = true;

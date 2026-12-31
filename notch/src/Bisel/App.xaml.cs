@@ -146,7 +146,7 @@ public partial class App : Application
         sections.Register(new SettingsSectionDescriptor("features", L.T("settings.features.title"), Glyphs.Apps, 5, () => FeaturesSection.Create(gs, _store!, ModuleList.All, bootDisabled, Restart, layout, tabs, segments)));
         sections.Register(new SettingsSectionDescriptor("general", L.T("settings.general.title"), Glyphs.Settings, 0, () => GeneralSection.Create(gs, Restart, shell.Nudge.ResetAll, shell.Nudge.SetMode)));
         sections.Register(new SettingsSectionDescriptor("about", L.T("settings.about.title"), "\uE946", 1000, () => AboutSection.Create(() => Shutdown())));
-        sections.Register(new SettingsSectionDescriptor("appearance", L.T("settings.appearance.title"), Glyphs.Color, 2, () => AppearanceSection.Create(gs, layout)));
+        sections.Register(new SettingsSectionDescriptor("appearance", L.T("settings.appearance.title"), Glyphs.Color, 2, () => AppearanceSection.Create(gs, layout, shell)));
         sections.Register(new SettingsSectionDescriptor("hotkeys", L.T("settings.hotkeys.title"), "", 7, () => HotkeysSection.Create(shortcuts)));
         sections.Register(new SettingsSectionDescriptor("sounds", L.T("settings.sounds.title"), Glyphs.Volume, 8, () => SoundsSection.Create(sounds)));
         sections.Register(new SettingsSectionDescriptor("gamemode", L.T("settings.gamemode.title"), Glyphs.Game, 20, () => GameModeSection.Create(shell.GameMode, shortcuts, segments)));

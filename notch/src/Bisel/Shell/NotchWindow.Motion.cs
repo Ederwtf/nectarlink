@@ -34,11 +34,14 @@ public partial class NotchWindow
     /// <summary>0 before <paramref name="from"/>, 1 after <paramref name="to"/>, and no corner at either.</summary>
     static double Between(double v, double from, double to) { var t = Clamp01((v - from) / (to - from)); return t * t * (3 - 2 * t); }
 
+    /// <summary>The open panel's corners; config.json of the glass may choose others.</summary>
+    internal static double OpenRadius { get; set; } = PanelR;
+
     /// <summary>The corners of the pill, of the panel and of the thin line, and the ears, for both forms. <paramref name="tall"/>: 0 collapsed, 1 open.</summary>
     internal static (double Radius, double Ear) Corners(NotchForm form, double height, double tall, double tuck)
     {
         var pill = form == NotchForm.Island ? PillH / 2 : 14;
-        var radius = Lerp(Lerp(pill, TuckH / 2, tuck), PanelR, Clamp01(tall));
+        var radius = Lerp(Lerp(pill, TuckH / 2, tuck), OpenRadius, Clamp01(tall));
         var ear = form == NotchForm.Island ? 0 : Lerp(Lerp(7, 2, tuck), 14, Clamp01(tall));
         return (Math.Min(radius, form == NotchForm.Island ? height / 2 : height - ear), ear);
     }
@@ -280,17 +283,20 @@ public partial class NotchWindow
             Surface.Clip = new Contour(new Rect(0, 0, w, h), radius, ear).Build(ears: false);
         }
         Contour? drop = null;
+        double join = 0;
         if (_drop.Value > 0.01 && !_gameBar)
         {
             // It leaves the pill from inside its end, small, and grows on the way out.
             var size = 30 * Math.Min(1.06, 0.4 + 0.6 * _drop.Value);
             var middle = new Point(box.Right + Lerp(-16, 21, _drop.Value), box.Top + PillH / 2);
+            // On the way out it hangs on to the pill by a neck that thins and lets go; at rest the two are further apart than they reach.
+            join = 16 - 11 * Between(_drop.Value, 0.55, 0.95);
             drop = new(new Rect(middle.X - size / 2, middle.Y - size / 2, size, size), size / 2, 0);
             DropletShift.X = middle.X - room / 2;
             DropletShift.Y = middle.Y - 15;
             DropletHost.Opacity = Between(_drop.Value, 0.5, 1);
         }
-        Body.Show(outline, drop, _ink.Value, _gameBar ? 0 : Between(_tall.Value, 0.2, 0.8));
+        Body.Show(outline, drop, join, _ink.Value, _gameBar ? 0 : Between(_tall.Value, 0.2, 0.8));
         SyncLiquid();
     }
 

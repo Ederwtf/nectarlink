@@ -43,6 +43,15 @@ public static class GameClassifier
         return GameVerdict.NotGame;
     }
 
+    /// <summary>Whether something fills the notch's display, also what is on the never list and while the detection is off: then the glass has nothing to do. Null: short-lived
+    /// Windows surfaces, which change nothing.</summary>
+    public static bool? Fills(in WindowFacts w)
+    {
+        if (w.IsSelf || TransientClasses.Contains(w.ClassName)) return null;
+        if (ShellClasses.Contains(w.ClassName) || !w.Visible || w.Iconic || !w.SameMonitor) return false;
+        return w.NotifyState == Native.QUNS_RUNNING_D3D_FULL_SCREEN || (!w.HasCaption && Covers(w.Window, w.Monitor));
+    }
+
     public static bool Covers(RECT w, RECT m) =>
         m.Width > 0 && m.Height > 0 && w.Left <= m.Left && w.Top <= m.Top && w.Right >= m.Right && w.Bottom >= m.Bottom;
 
@@ -96,6 +105,15 @@ public static class GameClassifier
         Check("fullscreen on other monitor", GameVerdict.NotGame, F(same: false));
         Check("captionless window while QUNS_BUSY elsewhere", GameVerdict.NotGame, F(win: R(100, 100, 500, 400), notify: Native.QUNS_BUSY, same: false));
         Check("allow list ignores monitor", GameVerdict.Game, F(win: R(10, 10, 400, 300), same: false), allow: game);
+        void Full(string name, bool? expect, WindowFacts f) { if (Fills(f) != expect) failed.Add("fills: " + name); }
+        Full("borderless", true, F());
+        Full("maximized", false, F(cap: true, win: R(-8, -8, 1928, 1088)));
+        Full("exclusive, no rect", true, F(win: R(0, 0, 0, 0), notify: Native.QUNS_RUNNING_D3D_FULL_SCREEN));
+        Full("windowed", false, F(win: R(100, 100, 900, 700)));
+        Full("on another display", false, F(same: false));
+        Full("desktop", false, F(cls: "Progman"));
+        Full("alt-tab", null, F(cls: "MultitaskingViewFrame"));
+        Full("self", null, F(self: true));
         if (Normalize("Game.EXE ") != Normalize("game")) failed.Add("normalize");
         return failed;
     }

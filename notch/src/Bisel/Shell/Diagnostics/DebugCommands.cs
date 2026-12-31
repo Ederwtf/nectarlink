@@ -169,6 +169,7 @@ internal sealed class DebugCommands : IDisposable
             ["pinned"] = s.IsPinned,
             ["game_mode"] = s.GameMode.Override switch { GameModeOverride.ForceOn => "on", GameModeOverride.ForceOff => "off", _ => "auto" },
             ["game_bar"] = s.Mode == ShellMode.GameBar,
+            ["glass"] = w.GlassState(s.Glass?.Problem),
             ["modules"] = modules,
             ["windows"] = windows,
         };

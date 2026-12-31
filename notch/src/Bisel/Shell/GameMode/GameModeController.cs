@@ -149,6 +149,13 @@ internal sealed class GameModeController
     {
         try
         {
+            var fg = Native.GetForegroundWindow();
+            WindowFacts facts = default;
+            if (fg != 0)
+            {
+                facts = GameModeNative.Probe(fg, _shell.Hwnd, _shell.Displays.On ? 0 : _shell.Monitor); // 0: a game counts on any display
+                if (GameClassifier.Fills(facts) is { } fills) _shell.SetCovered(fills);
+            }
             var ov = _override;
             if (ov != GameModeOverride.Auto || !_s.AutoDetect)
             {
@@ -158,9 +165,7 @@ internal sealed class GameModeController
                 return;
             }
 
-            var fg = Native.GetForegroundWindow();
             if (fg == 0) return;
-            var facts = GameModeNative.Probe(fg, _shell.Hwnd, _shell.Displays.On ? 0 : _shell.Monitor); // 0: a game counts on any display
             var verdict = GameClassifier.Classify(facts, _s.AlwaysGame, _s.NeverGame, out var reason);
             if (verdict == GameVerdict.Ignore) return;
 

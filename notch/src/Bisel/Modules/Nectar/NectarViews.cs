@@ -2,10 +2,13 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Microsoft.Win32;
 using Bisel.Core;
 using Bisel.Shell;
 using Bisel.Theme;
+using Bisel.Theme.Liquid;
 
 namespace Bisel.Modules.Nectar;
 
@@ -51,6 +54,7 @@ internal sealed class NectarCard : Grid
         _live.Children.Add(top);
         Children.Add(_live);
         Children.Add(_empty);
+        Loaded += (_, _) => Raise(); // only now it is in its card
         UiKit.Watch(this, module.State, Refresh, nameof(NectarState.Phone), nameof(NectarState.Status), nameof(NectarState.Said));
     }
 
@@ -70,8 +74,22 @@ internal sealed class NectarCard : Grid
         if (ok) _module.Send(p, dialog.FileNames);
     }
 
+    /// <summary>The card stands out of the notch's glass while the phone can be reached, sinks back while it cannot, and is flat without one. Each state is one new
+    /// picture of the glass; in between nothing is drawn.</summary>
+    void Raise()
+    {
+        DependencyObject? host = this;
+        while (host is not null and not CardHost) host = VisualTreeHelper.GetParent(host);
+        if (host is not CardHost card) return;
+        var to = _module.State is { Status: NectarStatus.Ready, Phone: { } phone } ? phone.Online ? 1 : 0.35 : 0;
+        if (!Motion.Enabled || !IsVisible) { card.BeginAnimation(GlassRelief.RaisedProperty, null); GlassRelief.SetRaised(card, to); return; }
+        if (GlassRelief.GetRaised(card) == to) return;
+        card.BeginAnimation(GlassRelief.RaisedProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+    }
+
     void Refresh()
     {
+        Raise();
         var s = _module.State;
         var phone = s.Status == NectarStatus.Ready ? s.Phone : null;
         _live.Visibility = phone is null ? Visibility.Collapsed : Visibility.Visible;

@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -10,12 +12,12 @@ using Bisel.Theme.Liquid;
 namespace Bisel.Shell.Settings;
 
 /// <summary>What the notch is made of, its form, what its pill shows, and the color of what is selected.</summary>
-public static class AppearanceSection
+internal static class AppearanceSection
 {
     static readonly (string Hex, string Name)[] Accents = [("#0A84FF", "blue"), ("#BF5AF2", "purple"), ("#FF375F", "pink"), ("#FF453A", "red"), ("#FF9F0A", "orange"),
         ("#FFD60A", "yellow"), ("#30D158", "green"), ("#40C8E0", "teal")];
 
-    public static FrameworkElement Create(GeneralSettings gs, CardLayout layout)
+    public static FrameworkElement Create(GeneralSettings gs, CardLayout layout, ShellController shell)
     {
         var page = UiKit.Page(L.T("settings.appearance.title"));
 
@@ -26,6 +28,15 @@ public static class AppearanceSection
         var tint = UiKit.SliderBox(0, 100, 5, gs.GlassTint, v => gs.GlassTint = v, "", L.T("settings.appearance.tint.clear"), L.T("settings.appearance.tint.dark"));
         var tintRow = UiKit.SettingsRow(L.T("settings.appearance.tint"), L.T("settings.appearance.tint.hint"), tint);
         var adaptRow = UiKit.SettingsRow(L.T("settings.appearance.adaptive"), L.T("settings.appearance.adaptive.hint"), GeneralSection.Bound(gs, nameof(GeneralSettings.AdaptiveGlass), "adaptive-glass"));
+        var ecoRow = UiKit.SettingsRow(L.T("settings.appearance.eco"), L.T("settings.appearance.eco.hint"), GeneralSection.Bound(gs, nameof(GeneralSettings.EcoGlass), "eco-glass"));
+        var open = new Button { Content = L.T("settings.appearance.fine.open") };
+        AutomationProperties.SetAutomationId(open, "glass-config");
+        open.Click += (_, _) => Edit(shell.Glass?.ConfigPath);
+        var fineRow = UiKit.SettingsRow(L.T("settings.appearance.fine"), "", open);
+        void Fine() => UiKit.SetRowHint(fineRow, shell.Glass?.Problem ?? L.T("settings.appearance.fine.hint"));
+        Fine();
+        fineRow.Loaded += (_, _) => { shell.GlassTuned += Fine; Fine(); };
+        fineRow.Unloaded += (_, _) => shell.GlassTuned -= Fine;
         void Material()
         {
             UiKit.SetRowHint(materialRow, gs.Material switch
@@ -34,7 +45,7 @@ public static class AppearanceSection
                 NotchMaterial.Glass => L.T("settings.appearance.material.glass.hint"),
                 _ => L.T("settings.appearance.material.melt.hint"),
             } + (gs.Material == NotchMaterial.Black ? "" : Unavailable()));
-            foreach (var row in new[] { tintRow, adaptRow })
+            foreach (var row in new[] { tintRow, adaptRow, ecoRow, fineRow })
             {
                 row.IsEnabled = gs.Material != NotchMaterial.Black;
                 row.Opacity = row.IsEnabled ? 1 : 0.45;
@@ -42,7 +53,7 @@ public static class AppearanceSection
         }
         UiKit.Watch(materialRow, gs, Material, nameof(GeneralSettings.Material));
         UiKit.Watch(materialRow, LiquidStatus.Current, Material, nameof(LiquidStatus.State));
-        page.Children.Add(UiKit.SettingsGroup([materialRow, tintRow, adaptRow], L.T("settings.appearance.surface")));
+        page.Children.Add(UiKit.SettingsGroup([materialRow, tintRow, adaptRow, ecoRow, fineRow], L.T("settings.appearance.surface")));
 
         // ---------- form ----------
         var form = UiKit.Segments([L.T("settings.appearance.form.notch"), L.T("settings.appearance.form.island")], (int)gs.Form, i => gs.Form = (NotchForm)i);
@@ -71,12 +82,21 @@ public static class AppearanceSection
         return page;
     }
 
+    /// <summary>Opens a text file with the program the user chose for it, or with Notepad.</summary>
+    static void Edit(string? path)
+    {
+        if (path is null || !File.Exists(path)) return;
+        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException) { Process.Start(new ProcessStartInfo("notepad.exe") { ArgumentList = { path }, UseShellExecute = false })?.Dispose(); }
+    }
+
     /// <summary>Why there is no glass here, in words, or nothing.</summary>
     static string Unavailable() => LiquidStatus.Current.State switch
     {
         "transparency" => " " + L.T("settings.appearance.glass.transparency-off"),
         "contrast" => " " + L.T("settings.appearance.glass.high-contrast"),
         "os" => " " + L.T("settings.appearance.glass.os"),
+        "covered" => " " + L.T("settings.appearance.glass.covered"),
         "diagnostic" => "",
         "off" or "ready" or "on" or "starting" or "" => "",
         _ => " " + L.T("settings.appearance.glass.failed"),

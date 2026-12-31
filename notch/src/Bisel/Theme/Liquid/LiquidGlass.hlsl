@@ -4,9 +4,18 @@
 // The lens (Bend: a surface whose slope follows the square of the depth, Snell's law, and the 50 * sqrt(2) reach) and the falloff of the edge light are
 // adapted from LiquidGlassWinUI/Effects/Shaders/LiquidGlass.hlsl, https://github.com/luckyelysia/LiquidGlassWinUI, itself derived from
 // https://github.com/iyinchao/liquid-glass-studio. Both are MIT licensed: Copyright (c) 2026 luckyelysia, Copyright (c) 2024 Charles Yin. Their license
-// is in NOTICE.md. Two faults of the original are fixed here: the bend is in DIPs, so it keeps its size at every display scale, and it is
+// is in NOTICE.md. The smooth union of the pieces (Union), the rim that looks at the spine of the glass instead of straight inward (Rounded) and the lighter
+// pass with fewer looks at a smaller copy are adapted from shader/glass.hlsl of BubuOS, https://github.com/Hellomyfriend19/BubuOS, MIT, Copyright (c) 2026
+// hellomyfriend19. Two faults of the original are fixed here: the bend is in DIPs, so it keeps its size at every display scale, and it is
 // applied in pixels rather than as a share of a padded texture. The two tones, the color split, the edge's line and the passes come from QNotch
-// (https://github.com/Somafet/qnotch, MIT, Copyright (c) 2026 Soma Somorjai). Bisel adds the continuous corners, the ears, the darker rim and the dither.
+// (https://github.com/Somafet/qnotch, MIT, Copyright (c) 2026 Soma Somorjai). Bisel adds the continuous corners, the ears, the darker rim, the raised cards and the dither.
+//
+// The geometry is data, the look is code: the app sends a list of primitives (Box, Form, Lens), and every pixel asks one distance field made of all of them.
+//   1. the shape       distance and normal of one sheet of glass, however many pieces it has
+//   2. refraction      how far the backdrop moves along those normals
+//   3. dispersion      each color a little further than the one before it
+//   4. light           tone, edge light, cards, dither
+// A copy of this file in %APPDATA%\Bisel\glass is used in its place, and every save of it shows at once.
 
 cbuffer Frame : register(b0)
 {
@@ -30,11 +39,14 @@ cbuffer Frame : register(b0)
     float4 Judged;        // left, top, right, bottom of what Bright looks at, px
     float4 Limit;         // x: how bright that has to be
 
-    float4 BoxA;          // left, top, right, bottom of the glass, px: exactly the notch's
-    float4 LensA;         // corner radius, lens depth, index of refraction, how much of the shape there is (0 or 1)
-    float4 RimA;          // how far from the outline the clear edge takes to become the body, px; the strength of its bend, px; how square the corners are; the ears' radius, px
+    float4 Scene;         // how many pieces there are, the index of refraction, the tangent of the light's turn at the outline, looks per pixel (Taps)
+    float4 Copied;        // x: display pixels per pixel of the copy, on each side
 
-    float4 BoxB, LensB, RimB;
+    // One primitive in each place, px. The first is the notch.
+    float4 Box[8];        // the middle (x, y), half the width, half the height
+    float4 Form[8];       // corner radius, how square the corners are (2: circles), the ears' radius, how far it reaches for the pieces before it (0: not at all)
+    float4 Lens[8];       // how deep the lens is, how far the clear edge takes to become the body, the strength of the bend, and 0 for a piece of the sheet
+                          // or, for a card on it, how far it is raised (0 to 1)
 };
 
 Texture2D    Source : register(t0);
@@ -62,16 +74,28 @@ float3 Behind(float2 at)
     return White > 0 ? Encode(c / White) : c;
 }
 
+// One pixel of the copy. The eco profile keeps a copy of half the size: the mean of what each of its pixels stands for.
+float3 Mean(float2 at)
+{
+    int n = (int)Copied.x;
+    float2 from = floor(at) * n;
+    float3 sum = 0;
+    [loop] for (int y = 0; y < n; y++)
+        [loop] for (int x = 0; x < n; x++)
+            sum += Behind(from + float2(x, y));
+    return sum / (n * n);
+}
+
 float4 Copy(float4 at : SV_Position) : SV_Target
 {
-    return float4(Behind(at.xy), 1);
+    return float4(Mean(at.xy), 1);
 }
 
 // Draws nothing where the display shows what the last copy (Other) holds, so an occlusion query says whether anything behind the glass changed. The copy
 // has 8 bits per color: less than its rounding is no change, a whole step is one.
 void Same(float4 at : SV_Position)
 {
-    float3 d = abs(Behind(at.xy) - Other.Load(int3(at.xy, 0)).rgb);
+    float3 d = abs(Mean(at.xy) - Other.Load(int3(at.xy, 0)).rgb);
     if (max(d.r, max(d.g, d.b)) < 0.75 / 255) discard;
 }
 
@@ -153,48 +177,91 @@ float4 Blur(float4 at : SV_Position) : SV_Target
     return sum / all;
 }
 
-// ---------- the glass ----------
+// ---------- 1. the shape: one distance field for every piece ----------
 
-struct Shape
+struct Sheet
 {
     float  inside;    // px from the outline, positive inside
-    float2 normal;    // outward
+    float2 normal;    // outward, of length 1; shorter where two pieces pull in different directions, so the lens is calm where they meet
+    float2 aim;       // where the edge looks for its backdrop: inward
+    float4 lens;      // as in Lens
+    float2 span;      // top and bottom of the piece
 };
 
-// A box with continuous corners, |x|^power + |y|^power = r^power; 2 is a circle. Theme/Contour.cs draws the same outline.
-Shape Rounded(float2 q, float2 half_, float radius, float power)
+// A box with continuous corners, |x|^power + |y|^power = r^power; 2 is a circle. Theme/Contour.cs draws the same outline, Theme/Liquid/LiquidField.cs has the same
+// numbers for the processor.
+void Rounded(float2 q, float2 half_, float radius, float power, out float inside, out float2 normal)
 {
     float r = min(radius, min(half_.x, half_.y));
     float2 c = abs(q) - half_ + r, side = float2(q.x < 0 ? -1 : 1, q.y < 0 ? -1 : 1);
-    Shape s;
     if (c.x > 0 && c.y > 0)
     {
         float2 e = pow(c / r, power);
         float far = pow(e.x + e.y, 1 / power);
         float2 slope = pow(max(c / (r * far), 1e-4), power - 1);
-        s.inside = r * (1 - far) / length(slope);
-        s.normal = side * normalize(slope);
-        return s;
+        inside = r * (1 - far) / length(slope);
+        normal = side * normalize(slope);
+        return;
     }
-    s.inside = r - max(max(c.x, c.y), 0) - min(max(c.x, c.y), 0);
-    s.normal = side * (c.x > c.y ? float2(1, 0) : float2(0, 1));
+    inside = r - max(max(c.x, c.y), 0) - min(max(c.x, c.y), 0);
+    normal = side * (c.x > c.y ? float2(1, 0) : float2(0, 1));
+}
+
+// One primitive: the box, and for one that hangs from the window's upper edge the two concave ears that lead into it.
+Sheet Piece(float2 p, int i)
+{
+    float4 box = Box[i], form = Form[i], lens = Lens[i];
+    float2 q = p - box.xy;
+    Sheet s;
+    s.lens = lens;
+    s.span = float2(max(box.y - box.w, 0), box.y + box.w);
+    Rounded(q, box.zw, form.x, form.y, s.inside, s.normal);
+
+    // The edge is a reflection. Close to it the glass looks at its spine, the box as far inside as the edge can see, and not straight inward: around a corner
+    // every point then looks at the same spot, and what one side shows runs on around the corner.
+    float2 spine = max(box.zw - max(lens.z * Scene.z, form.x), 0), to = clamp(q, -spine, spine) - q;
+    float far = length(to), d = s.inside / Dpr;
+    s.aim = lerp(-s.normal, to / max(far, 0.5), exp(-d * d / 98) * step(0.5, far));
+
+    float ear = form.z;
+    if (ear <= 0 || p.y >= ear) return s;
+    float side = q.x < 0 ? -1 : 1;
+    float2 v = float2(q.x * side - box.z - ear, p.y - ear); // from the middle of the ear's circle
+    float from = max(length(v), 1e-3), inside = v.x < 0 ? from - ear : -length(float2(v.x, p.y));
+    if (inside > s.span.y - p.y) return s; // nearer to the lower edge
+    s.inside = inside;
+    s.normal = v.x < 0 ? float2(-v.x * side, -v.y) / from : float2(side, 0);
+    s.aim = -s.normal;
     return s;
 }
 
-// The box, and for one that hangs from the window's upper edge the two concave ears that lead into it.
-Shape Piece(float2 p, float4 box, float4 lens, float4 rim)
+// The smooth union (a polynomial smooth minimum of the distances). Pieces further apart than `reach` do not know of each other; closer, they lean toward each
+// other, touch, and are one sheet. Normals, lens and light blend by the same shares, so nothing shows where one piece ends and the other begins.
+Sheet Union(Sheet a, Sheet b, float reach)
 {
-    Shape s = Rounded(p - (box.xy + box.zw) / 2, (box.zw - box.xy) / 2, lens.x, rim.z);
-    float ear = rim.w;
-    if (ear <= 0 || p.y >= ear) return s;
-    float mid = (box.x + box.z) / 2, side = p.x < mid ? -1 : 1;
-    float2 v = float2((p.x - mid) * side - (box.z - box.x) / 2 - ear, p.y - ear); // from the middle of the ear's circle
-    float far = max(length(v), 1e-3), inside = v.x < 0 ? far - ear : -length(float2(v.x, p.y));
-    if (inside > box.w - p.y) return s; // nearer to the lower edge
-    s.inside = inside;
-    s.normal = v.x < 0 ? float2(-v.x * side, -v.y) / far : float2(side, 0);
+    float ahead = a.inside - b.inside, h = saturate(1 - abs(ahead) / max(reach, 1e-3)), share = ahead >= 0 ? h / 2 : 1 - h / 2;
+    Sheet s;
+    s.inside = max(a.inside, b.inside) + h * h * reach / 4;
+    s.normal = lerp(a.normal, b.normal, share);
+    s.aim = lerp(a.aim, b.aim, share);
+    s.lens = lerp(a.lens, b.lens, share);
+    s.span = lerp(a.span, b.span, share);
     return s;
 }
+
+// All pieces of the sheet, or all cards on it.
+Sheet Field(float2 p, bool cards)
+{
+    Sheet s;
+    s.inside = -1e5;
+    s.normal = s.aim = s.span = 0;
+    s.lens = 0;
+    [loop] for (int i = 0; i < (int)Scene.x; i++)
+        if ((Lens[i].w > 0) == cards) s = Union(s, Piece(p, i), Form[i].w);
+    return s;
+}
+
+// ---------- 2. refraction ----------
 
 // How far toward the middle the backdrop seen at a depth really is, px.
 float Bend(float inside, float depth, float ior, float strength)
@@ -218,33 +285,35 @@ float Glint(float2 n)
     return pow(abs(facing), 4) * (facing > 0 ? 0.8 : 1);
 }
 
-static const int Taps = 12;
+// ---------- the glass ----------
 
 float4 Glass(float4 at : SV_Position) : SV_Target
 {
     float2 p = at.xy;
-    Shape s = Piece(p, BoxA, LensA, RimA);
-    float4 box = BoxA, lens = LensA;
-    float4 rim = RimA;
-    // The glance strip is a piece of its own: each pixel belongs to the nearer one, and nothing joins them.
-    if (LensB.w > 0)
-    {
-        Shape b = Piece(p, BoxB, LensB, RimB);
-        if (b.inside > s.inside) { s = b; box = BoxB; lens = LensB; rim = RimB; }
-    }
+    Sheet s = Field(p, false);
 
     // Outside the notch there is a soft shadow, a little lower than the glass, and nothing else. Light glass needs more of it: on a white page it is the outline.
-    float cover = saturate(s.inside + 0.5);
-    float out_ = max(0, -Piece(p - float2(0, 1.5 * Dpr), box, lens, rim).inside) / Dpr;
+    // Between two pieces that lean toward each other the distance grows slower than a pixel per pixel; without that, their edge would be soft there.
+    float cover = saturate(s.inside / max(length(s.normal), 0.4) + 0.5);
+    float out_ = max(0, -Field(p - float2(0, 1.5 * Dpr), false).inside) / Dpr;
     float shadow = Light * lerp(0.18, 0.24, Shade) * exp(-out_ * out_ / 14) * step(-9.5, s.inside / Dpr);
     if (cover <= 0) return float4(0, 0, 0, shadow);
 
-    float inside = max(s.inside, 0), top = max(box.y, 0);
-    float down = saturate((p.y - top) / max(box.w - top, 1));
-    float2 moved = -s.normal * Bend(inside, lens.y, lens.z, rim.y);
-    float soft = (1 - Near(inside, rim.x)) * Frost;       // clear at the outline, the body further in
+    float4 lens = s.lens;
+    float inside = max(s.inside, 0);
+    float down = saturate((p.y - s.span.x) / max(s.span.y - s.span.x, 1));
+    // Snell's law at a surface that curves down to the outline: the backdrop moves along the normal, most at the edge and not at all further in than the lens is deep.
+    float2 moved = s.aim * Bend(inside, lens.x, Scene.y, lens.z);
+    // A raised card has a small lens of its own in the same sheet. It is no second glass: nothing is blurred or toned twice.
+    Sheet card = Field(p, true);
+    float raised = card.lens.w * saturate(card.inside + 0.5);
+    moved += card.aim * Bend(max(card.inside, 0), card.lens.x, Scene.y, card.lens.z) * raised;
+    float soft = (1 - Near(inside, lens.y)) * Frost;       // clear at the outline, the body further in
 
-    // Near an edge the bend squeezes many pixels behind into one, so it is sampled over the whole pixel, every tap with its own color of the split.
+    // ---------- 3. dispersion ----------
+    // Glass bends blue more than red: every tap has a hue, and a bend that is longer or shorter by it (Spread). Near an edge the bend also squeezes many pixels behind
+    // into one, so the same taps are spread over the whole pixel.
+    int Taps = (int)Scene.w;
     float2 acrossX = clamp(ddx(moved), -12, 12), acrossY = clamp(ddy(moved), -12, 12);
     float3 sum = 0, weight = 0;
     [loop] for (int t = 0; t < Taps; t++)
@@ -262,6 +331,7 @@ float4 Glass(float4 at : SV_Position) : SV_Target
     float3 half_ = Other.SampleLevel(Linear, straight, 0).rgb, wide = Wide.SampleLevel(Linear, straight, 0).rgb;
     float3 c = soft < 0.5 ? lerp(sharp, half_, smoothstep(0, 1, soft * 2)) : lerp(half_, wide, smoothstep(0, 1, soft * 2 - 1));
 
+    // ---------- 4. light ----------
     // Dark glass has a light of its own, where little comes through, so it shows over black; by the triangle inequality of the luminance norm the sum never passes Tone.x.
     // The blur can make two strong colors into one a little darker than both, so light glass is lifted once more where it has to be. Both are lit from above, so a plain
     // page behind gives no flat plate. The tone is the same from edge to edge.
@@ -271,15 +341,20 @@ float4 Glass(float4 at : SV_Position) : SV_Target
     c = lerp(c, lerp(dark, lit, Shade), Dim);
 
     // The edge: a line of light a little over one DIP wide, brightest where the light comes from and opposite, gone within three. On light glass a thin shade inside it
-    // gives the line something to stand out from.
-    float depth = inside / Dpr, glint = Glint(s.normal);
-    float line_ = saturate(1.5 - depth), fall = pow(saturate(1 - depth / 3.5), 2);
+    // gives the line something to stand out from. Where the pieces pull against each other there is no edge, so nothing for light to catch on.
+    float edge = length(s.normal), lights = smoothstep(0.25, 0.75, edge);
+    float depth = inside / max(edge, 0.4) / Dpr, glint = Glint(s.normal / max(edge, 1e-3)) * lights;
+    float line_ = saturate(1.5 - depth) * lights, fall = pow(saturate(1 - depth / 3.5), 2) * lights;
     float shade = Shade * Light * 0.10 * saturate(depth - 0.5) * pow(saturate(1 - (depth - 1.5) / 4), 2);
     float light = lerp(line_ * (0.30 + 0.55 * glint) + fall * (0.04 + 0.12 * glint), line_ * (0.75 + 0.25 * glint), Shade);
     c *= 1 - shade;
     // Dark glass gets darker toward its outline, as thick glass does, which sets it off from a page of the same brightness.
     c *= 1 - (1 - Shade) * Light * 0.22 * pow(saturate(1 - (depth - 1) / 9), 2) * saturate(depth);
     c = lerp(c, 1, Light * saturate(light));
+    // A raised card: a thin lip of the same light, brightest on top, and a faint shade just outside it.
+    float lip = card.inside / Dpr, up = 0.5 - 0.5 * card.normal.y / max(length(card.normal), 1e-3);
+    c *= 1 - Light * card.lens.w * 0.08 * exp(-lip * lip / 10) * step(lip, 0);
+    c = lerp(c, 1, Light * raised * saturate(1.5 - lip) * lerp(0.05, lerp(0.22, 0.55, Shade), up * up));
     // Less than one step of the display's colors, different in each pixel: a wide soft gradient shows no bands.
     c += (frac(52.9829189 * frac(dot(floor(p), float2(0.06711056, 0.00583715)))) - 0.5) / 255;
     return float4(saturate(c) * cover, cover + (1 - cover) * shadow);
