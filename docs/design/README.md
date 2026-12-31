@@ -7,6 +7,7 @@ Contents:
 | `tokens.json` | Single source of truth for colors (per theme and seed), type, spacing, shapes, elevation, motion and icon sizes. QML and Compose themes are generated from it |
 | `icons.json` | The icon set: each icon name the app uses, its Material Symbols Rounded glyph and, for the icons the desktop app had before that set, their stroke drawing, which it draws instead. `cargo xtask icons` cuts the desktop font and writes `Icons.qml` from it (`assets/icons/README.md`) |
 | `themes/index.html` | Theme overview from October 2026, before Hive, Glass and Fluent: Home screens, color roles, typography, components |
+| `glass-redesign.md` | The Glass theme's redesign: what was found, the rules, each section's changes and the audit |
 | `mockups/index.html` | Core flows as drawn in October 2026; the apps have moved on: pairing, phone setup, Choose your power, notifications, messages, mirroring and app windows, Deck, Power settings |
 | `assets/` | Shared preview stylesheet and helpers used by the mockups |
 
@@ -14,7 +15,9 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
 
 ## Decision (2026-10-05)
 
-- **Bloom** is the default theme: the "Bloom Expressive" direction (C), refined to be minimal,
+- **Glass** is what a new install starts with (2026-12-31). Whoever already had the app keeps their
+  look. What it is, and why it looks as it does, is in `glass-redesign.md`.
+- **Bloom** was the default until then: the "Bloom Expressive" direction (C), refined to be minimal,
   soothing and professional. Material You tonal color roles, seeded from the phone's wallpaper
   (Honey is the brand default seed). Light and dark.
 - **Graphite** is a second, built-in theme, translated from the maintainer's Graphite project
@@ -22,8 +25,8 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   ink-black controls, hairline rules, faint drafting grid and paper grain, monospace uppercase
   annotations, crop marks, Instrument Serif display type and a rare handwritten margin note.
   Monochrome by design (Material You off). Variants: Paper and Slate.
-- On the phone Bloom has been the default since 0.1.8. It was Graphite before, so an app that
-  was already in use, and whose look was never picked, keeps Graphite.
+- On the phone the default was Graphite up to 0.1.7, so an app that was already in use, and whose
+  look was never picked, keeps Graphite.
 - On the phone, Bloom's light surfaces are swapped (2026-12-22): the page is `surfaceContainer`,
   cards are `surface` and tiles on them `secondaryContainer`, so each stands out from what it lies
   on. The main PC card on Home stays `primaryContainer`. In dark, cards are the lighter
@@ -40,6 +43,10 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   (Material You primary in Bloom, ink/chalk in Graphite).
 - Calm first: neutral surfaces, color only where it carries meaning (state, primary action, the
   connected device).
+- Glass has two layers. What you read is opaque: pages, cards, rows, fields. What floats over it is
+  glass: the side bar and the title bar on the PC, the dock on the phone. Sheets, menus and dialogs
+  float too and are opaque, since nothing blurs what's under them. Never glass on glass, never a
+  painted sheen. Its surfaces are neutral, and the seed or the wallpaper only gives the accent.
 - Bloom's light surfaces step page, card, tile (desktop `Theme.qml`): the page takes the deeper
   tone (`tonedSurface`), a card `surface`, a tile or tonal button on it `secondaryContainer`.
   Home on the PC is the exception: toned cards (`homeCardColor`) on the light page, with deeper

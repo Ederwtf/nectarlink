@@ -220,6 +220,10 @@ missing.
 
 ### Changed
 
+- The Glass theme is redrawn, and new installs start with it
+  Glass 主题焕然一新，新安装时默认使用
+- Buttons on the phone answer your finger at once
+  手机上的按钮按下时立即有反馈
 - Smooth animations across the PC app
   电脑应用有了连贯的动画；开启减少动态效果、节能模式或使用远程桌面时，仅淡入淡出
 - One line at the top of the PC app

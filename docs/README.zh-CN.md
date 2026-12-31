@@ -168,7 +168,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 |:---:|:---:|
 | <img src="screenshots/desktop-hive-light.png" alt="Home in the Hive theme, light"> | <img src="screenshots/desktop-hive-dark.png" alt="Home in the Hive theme, dark"> |
 
-还有 **Bloom**（柔和多彩）、**Glass**（半透明卡片叠在 Windows 背景之上）、**Graphite**（墨在纸上）。每种主题都有浅色和深色。
+还有 **Bloom**（柔和多彩）、**Glass**（不透明的卡片，配上半透明的边栏）、**Graphite**（墨在纸上）。每种主题都有浅色和深色。
 
 | Bloom | Glass | Graphite |
 |:---:|:---:|:---:|

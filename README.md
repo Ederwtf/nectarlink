@@ -258,8 +258,8 @@ behind the app.
 |:---:|:---:|
 | <img src="docs/screenshots/desktop-hive-light.png" alt="Home in the Hive theme, light"> | <img src="docs/screenshots/desktop-hive-dark.png" alt="Home in the Hive theme, dark"> |
 
-Also **Bloom**, soft and colorful; **Glass**, translucent cards over the
-Windows backdrop; and **Graphite**, ink on paper. All in light and dark.
+Also **Bloom**, soft and colorful; **Glass**, solid cards under
+see-through bars; and **Graphite**, ink on paper. All in light and dark.
 
 | Bloom | Glass | Graphite |
 |:---:|:---:|:---:|
