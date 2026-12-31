@@ -95,7 +95,7 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
     // ---------- commands (UI thread) ----------
 
     void Toggle()
-    { if (_st.IsRunning) { } else { }
+    {
         if (_st.IsRunning) { _left = _end - DateTime.UtcNow; _tick.Stop(); _st.IsRunning = false; _st.Status = L.T("timer.paused"); }
         else
         {
@@ -109,7 +109,7 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
     }
 
     void SetMinutes(int minutes, bool save = true)
-    { if (save) { } // a wheel spin is one choice
+    {
         _tick.Stop();
         _done = false;
         _st.Minutes = minutes;

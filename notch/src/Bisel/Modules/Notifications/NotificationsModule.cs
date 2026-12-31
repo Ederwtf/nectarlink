@@ -269,7 +269,7 @@ public sealed partial class NotificationsModule : INotchModule, ICadenceAware
     void UpdateToast() => _st.Toast = _st.Muted ? null : _transient ?? _st.Items.FirstOrDefault(n => n.Pending && !n.AlertSuppressed && !IsMuted(n.App));
 
     internal void SetMuted(bool muted)
-    { 
+    {
         if (_st.Muted == muted) return;
         _st.Muted = _local.Muted = muted;
         if (muted)
@@ -323,7 +323,7 @@ public sealed partial class NotificationsModule : INotchModule, ICadenceAware
     }
 
     internal void Invoke(NoteAction a)
-    { 
+    {
         var n = a.Owner;
         if (a.Url is { } url)
             Task.Run(() =>
@@ -341,7 +341,7 @@ public sealed partial class NotificationsModule : INotchModule, ICadenceAware
     }
 
     internal void Dismiss(Note n)
-    { 
+    {
         Close(n, "", new WaitResult("dismissed"));
         _st.Items.Remove(n);
         if (_transient == n) _transient = null;
@@ -351,7 +351,7 @@ public sealed partial class NotificationsModule : INotchModule, ICadenceAware
 
     /// <summary>Clears the history. Notifications that still wait for an answer stay.</summary>
     internal void Clear()
-    { 
+    {
         for (var i = _st.Items.Count - 1; i >= 0; i--) if (!_st.Items[i].Pending) _st.Items.RemoveAt(i);
         _transient = null;
         Changed();

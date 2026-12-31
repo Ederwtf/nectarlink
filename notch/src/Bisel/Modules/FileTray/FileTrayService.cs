@@ -90,12 +90,12 @@ public sealed class FileTrayService
     }
 
     public void Remove(TrayItem item)
-    { 
+    {
         if (_s.Items.Remove(item)) Commit();
     }
 
     public void Clear()
-    { 
+    {
         if (_s.Items.Count == 0) return;
         _s.Items.Clear();
         Commit();
@@ -204,7 +204,7 @@ public sealed class FileTrayService
 
     public void Open(TrayItem it) { Launch(new ProcessStartInfo(it.Path) { UseShellExecute = true }, $"open {it.Name}", L.T("filetray.could-not-open", it.Name)); }
 
-    public void Reveal(TrayItem it) { 
+    public void Reveal(TrayItem it) {
         Launch(new ProcessStartInfo("explorer.exe") { Arguments = $"/select,\"{it.Path}\"" }, $"show {it.Name}", L.T("filetray.could-not-show", it.Name)); }
 
     void Launch(ProcessStartInfo psi, string what, string error) => Task.Run(() =>

@@ -194,7 +194,7 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
 
     /// <summary>Clears everything except pinned entries.</summary>
     internal void Clear()
-    { 
+    {
         for (int i = _st.Entries.Count - 1; i >= 0; i--) if (!_st.Entries[i].Pinned) _st.Entries.RemoveAt(i);
         Changed();
     }
@@ -202,7 +202,7 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
     internal void TogglePin(ClipEntry e) { e.Pinned = !e.Pinned; Reposition(e); Changed(); }
 
     internal void CopyAgain(ClipEntry e)
-    { 
+    {
         if (e.IsImage && e.Png is { } png)
         {
             Task.Run(() =>
@@ -264,7 +264,7 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
     }
 
     void SetPersist(bool on)
-    { 
+    {
         _cfg.Persist = on;
         if (on) Persist(); else { _cfg.Items = new(); _ctx.Settings.Save("clipboard", _cfg); }
     }
@@ -292,15 +292,14 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
         keep.IsChecked = _cfg.Persist;
         keep.Checked += (_, _) => SetPersist(true);
         keep.Unchecked += (_, _) => SetPersist(false);
-        page.Children.Add(UiKit.Row(L.T("clipboard.keep-history-between-sessions"),
-            L.T("clipboard.keep-history-between-sessions.hint"), keep));
+        var keepRow = UiKit.SettingsRow(L.T("clipboard.keep-history-between-sessions"),
+            L.T("clipboard.keep-history-between-sessions.hint"), keep);
 
-        var clear = new Button { Content = L.T("clipboard.clear-history"), Padding = new Thickness(12, 5, 12, 5) };
+        var clear = new Button { Content = L.T("clipboard.clear-history.button") };
         clear.SetBinding(UIElement.IsEnabledProperty, new System.Windows.Data.Binding(nameof(ClipboardState.HasUnpinned)) { Source = _st });
         clear.Click += (_, _) => Clear();
-        page.Children.Add(UiKit.Row(L.T("clipboard.clear-history"), L.T("clipboard.clear-history.hint"), clear));
-
-        page.Children.Add(UiKit.Text(L.T("clipboard.content-that-password-managers-flag-as"), "Muted"));
+        page.Children.Add(UiKit.SettingsGroup([keepRow, UiKit.SettingsRow(L.T("clipboard.clear-history"), L.T("clipboard.clear-history.hint"), clear)],
+            footer: L.T("clipboard.content-that-password-managers-flag-as")));
         if (!_st.IsAvailable)
         {
             var w = UiKit.Text(L.T("clipboard.clipboard-monitoring-is-unavailable-the-system"), "Muted");

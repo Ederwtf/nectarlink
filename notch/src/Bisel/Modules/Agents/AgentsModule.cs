@@ -252,7 +252,7 @@ public sealed partial class AgentsModule : INotchModule, ICadenceAware
     // ---------- commands (UI thread) ----------
 
     internal void Show(AgentSession s)
-    { 
+    {
         if (s.Window != 0) AgentNative.Focus(s.Window);
         if (s.Link.Length == 0) return;
         // The app is already up front; the link makes it switch to this session.
@@ -308,7 +308,7 @@ public sealed partial class AgentsModule : INotchModule, ICadenceAware
     }
 
     internal void Dismiss(AgentSession s)
-    { 
+    {
         if (s.T3Thread is { } thread && s.T3Run is { } run)
         {
             _t3Dismissed[thread] = run;

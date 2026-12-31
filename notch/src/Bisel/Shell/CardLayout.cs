@@ -49,31 +49,29 @@ public sealed class CardLayout
         return card.SupportedSizes.Contains(card.DefaultSize) ? card.DefaultSize : CardSize.Small;
     }
 
-    /// <summary>Applies a supported size. Records one resize when it changes the size, unless <paramref name="track"/> is off (drag previews).</summary>
-    public void SetSize(string id, CardSize size, bool track = true)
+    /// <summary>Applies a supported size.</summary>
+    public void SetSize(string id, CardSize size)
     {
         if (_cards.Find(id) is not { } card || !card.SupportedSizes.Contains(size) || SizeOf(id) == size) return;
-        if (track) { }
         _gs.CardSizes[id] = size.ToString();
         Save();
     }
 
-    /// <summary>Ends a drag that previewed sizes with track off: a cancel restores <paramref name="start"/>, a changed size records one resize.</summary>
+    /// <summary>Ends a drag that previewed sizes: a cancel restores <paramref name="start"/>.</summary>
     public void EndResize(string id, CardSize start, bool canceled)
     {
-        if (canceled) SetSize(id, start, track: false);
-        else if (SizeOf(id) != start) { }
+        if (canceled) SetSize(id, start);
     }
 
     public void SetVisible(string id, bool visible)
-    { 
+    {
         _gs.CardVisible[id] = visible;
         Save();
     }
 
     /// <summary>Move card <paramref name="id"/> into the slot currently held by <paramref name="targetId"/>.</summary>
     public void Move(string id, string targetId)
-    { 
+    {
         var order = FullOrder();
         var from = order.IndexOf(id);
         var to = order.IndexOf(targetId);

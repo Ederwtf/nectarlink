@@ -134,7 +134,7 @@ internal sealed class WeatherService
     }
 
     public void OpenYr()
-    { 
+    {
         if (_set.Place is not { } p) return;
         try { Process.Start(new ProcessStartInfo(p.YrUrl()) { UseShellExecute = true }); }
         catch (Exception ex) { Log.Warn("Could not open yr.no", ex); }

@@ -128,7 +128,7 @@ public sealed class MediaModule : INotchModule, ICadenceAware
     public void SelectSession(string sessionId) { _provider.Select(sessionId); }
 
     public void Seek(TimeSpan position)
-    { 
+    {
         _m.Position = position;
         _m.LastTimelineUpdate = DateTimeOffset.Now;
         RefreshProgress();

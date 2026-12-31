@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using Bisel.Core;
 using Bisel.Modules;
@@ -9,18 +11,20 @@ using Bisel.Theme;
 namespace Bisel.Shell;
 
 /// <summary>
-/// The drop screen: while files are dragged over the notch it covers the panel and lists every place they can go,
-/// grouped by drop source. Only a tile takes the drop; the rest of the screen refuses it. Built in code on first use.
+/// The drop screen: while files are dragged over the notch it covers the panel with one large tile for every place they can go, side by side as Home's cards.
+/// Only a tile takes the drop; the rest of the screen refuses it. Built in code on first use.
 /// </summary>
 internal sealed class DropScreen : Grid
 {
-    const double TileWidth = 160, TileGap = 8;
-    /// <summary>Resting this close to the top or bottom of the groups scrolls them, up to <see cref="ScrollSpeed"/> per second at the edge.</summary>
+    /// <summary>At most this many side by side, and none lower than this; with more rows than fit, they scroll.</summary>
+    const int MostColumns = 4;
+    const double LeastHeight = 126;
+    /// <summary>Resting this close to the top or bottom of the tiles scrolls them, up to <see cref="ScrollSpeed"/> per second at the edge.</summary>
     const double ScrollEdge = 40, ScrollSpeed = 600;
 
     readonly Registry<DropSourceDescriptor> _sources;
-    readonly TextBlock _title = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-    readonly StackPanel _groups = new();
+    readonly TextBlock _title = new() { FontSize = 17, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+    readonly UniformGrid _tiles = new() { Margin = new Thickness(-PanelMetrics.Gap / 2) };
     readonly ScrollViewer _scroll;
     double _speed;
     TimeSpan _frame;
@@ -50,13 +54,14 @@ internal sealed class DropScreen : Grid
 
         var hint = UiKit.Text(L.T("shell.choose-where-they-go"), "Muted");
         hint.Margin = new Thickness(0, 3, 0, 0);
-        var header = new StackPanel { Margin = new Thickness(23, 18, 23, 0), VerticalAlignment = VerticalAlignment.Top };
+        var header = new StackPanel { Margin = new Thickness(PanelMetrics.TextInset, 16, PanelMetrics.TextInset, 0), VerticalAlignment = VerticalAlignment.Top };
         header.Children.Add(_title);
         header.Children.Add(hint);
         Children.Add(header);
 
         // Windows reports no pointer over the window during a drag: the tag keeps the scroll bar showing.
-        _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = _groups, Margin = new Thickness(23, 0, 17, 14), Tag = "bar" };
+        _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = _tiles, Margin = new Thickness(PanelMetrics.Gap, 0, PanelMetrics.Gap, PanelMetrics.Gap), Tag = "bar" };
+        _tiles.SetBinding(MinHeightProperty, new Binding(nameof(ScrollViewer.ViewportHeight)) { Source = _scroll }); // few tiles fill the panel
         SetRow(_scroll, 1);
         SetRow(_empty, 1);
         Children.Add(_scroll);
@@ -80,7 +85,7 @@ internal sealed class DropScreen : Grid
         PreviewDrop += (_, _) => StopScroll();
     }
 
-    /// <summary>How fast the groups scroll (DIPs per second, down is positive) with the drag at <paramref name="y"/> in a view this high.</summary>
+    /// <summary>How fast the tiles scroll (DIPs per second, down is positive) with the drag at <paramref name="y"/> in a view this high.</summary>
     internal static double SpeedAt(double y, double height)
     {
         var edge = Math.Min(ScrollEdge, height / 2);
@@ -148,10 +153,12 @@ internal sealed class DropScreen : Grid
             catch (Exception ex) { Log.Error($"Drop source '{source.Id}' failed", ex); }
         }
         var key = string.Join('\n', lists.SelectMany(l => l.Targets.Select(t => $"{l.Source.Id}|{t.Id}|{t.Title}|{t.Subtitle}|{t.Glyph}|{t.Enabled}")));
-        if (key == _shown && _groups.Children.Count + (_empty.Content is null ? 0 : 1) > 0) return;
+        if (key == _shown && _tiles.Children.Count + (_empty.Content is null ? 0 : 1) > 0) return;
         _shown = key;
-        _groups.Children.Clear();
-        foreach (var (source, targets) in lists) _groups.Children.Add(Group(source, targets, lists.Count >= 3));
+        _tiles.Children.Clear();
+        foreach (var (source, targets) in lists)
+            foreach (var target in targets) _tiles.Children.Add(Tile(source, target));
+        _tiles.Columns = Math.Clamp(_tiles.Children.Count, 1, MostColumns);
         _empty.Content = lists.Count == 0 ? Placeholder.Create("", "", L.T("shell.nothing-can-take-these-files-right")) : null;
         _empty.Visibility = lists.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -162,7 +169,7 @@ internal sealed class DropScreen : Grid
         _recheck.Stop();
         StopScroll();
         Visibility = Visibility.Collapsed;
-        _groups.Children.Clear();
+        _tiles.Children.Clear();
         _files = [];
         ShownChanged?.Invoke(false);
     }
@@ -173,61 +180,42 @@ internal sealed class DropScreen : Grid
         return n.Length > 0 ? n : path;
     }
 
-    FrameworkElement Group(DropSourceDescriptor source, IReadOnlyList<DropTarget> targets, bool compact)
+    FrameworkElement Tile(DropSourceDescriptor source, DropTarget target)
     {
-        var glyph = UiKit.Glyph(source.Glyph, 12, "TextSecondaryBrush");
-        glyph.VerticalAlignment = VerticalAlignment.Center;
-        var title = new TextBlock { Text = source.Title, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        title.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-        var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 0, 8) };
-        heading.Children.Add(glyph);
-        heading.Children.Add(title);
-        var tiles = new WrapPanel();
-        foreach (var t in targets) tiles.Children.Add(Tile(source, t, compact));
-        var group = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
-        group.Children.Add(heading);
-        group.Children.Add(tiles);
-        return group;
-    }
-
-    FrameworkElement Tile(DropSourceDescriptor source, DropTarget target, bool compact)
-    {
-        var glyph = UiKit.Glyph(target.Glyph, compact ? 16 : 20, target.Enabled ? "TextPrimaryBrush" : "TextTertiaryBrush");
-        glyph.HorizontalAlignment = HorizontalAlignment.Left;
-        var name = new TextBlock { Text = target.Title, FontSize = 12, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 8, 0, 0) };
-        name.SetResourceReference(TextBlock.ForegroundProperty, target.Enabled ? "TextPrimaryBrush" : "TextSecondaryBrush");
-        var content = new StackPanel { Width = TileWidth - 27, MinHeight = compact ? 34 : 0 };
-        if (compact)
+        TextBlock Text(string text, double size, FontWeight weight, string brush)
         {
-            name.Margin = new Thickness(8, 0, 0, 0);
-            content.Children.Add(new DockPanel { Children = { glyph, name } });
+            var t = new TextBlock { Text = text, FontSize = size, FontWeight = weight, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center };
+            t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return t;
         }
-        else
-        {
-            content.Children.Add(glyph);
-            content.Children.Add(name);
-        }
-        if (target.Subtitle is { Length: > 0 } sub)
-        {
-            var subtitle = new TextBlock { Text = sub, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) };
-            subtitle.SetResourceReference(TextBlock.ForegroundProperty, target.Enabled ? "TextSecondaryBrush" : "TextTertiaryBrush");
-            content.Children.Add(subtitle);
-        }
+        var glyph = UiKit.Glyph(target.Glyph, 24, target.Enabled ? "TextPrimaryBrush" : "TextTertiaryBrush");
+        (glyph.HorizontalAlignment, glyph.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
+        var disc = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(24), Child = glyph, Margin = new Thickness(0, 0, 0, 10), HorizontalAlignment = HorizontalAlignment.Center };
+        disc.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
+        var content = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        content.Children.Add(disc);
+        content.Children.Add(Text(target.Title, 14, FontWeights.SemiBold, target.Enabled ? "TextPrimaryBrush" : "TextSecondaryBrush"));
+        var under = Text(target.Subtitle is { Length: > 0 } sub ? sub : source.Title, 12, FontWeights.Normal, target.Enabled ? "TextSecondaryBrush" : "TextTertiaryBrush");
+        under.Margin = new Thickness(0, 2, 0, 0);
+        content.Children.Add(under);
         // A button for its role, name and enabled state; it is never clicked (the screen only shows during a drag).
-        var tile = new Button { Content = content, Padding = new Thickness(12, 10, 12, 10), Focusable = false, IsEnabled = target.Enabled };
+        var tile = new Button { Style = (Style)Application.Current.FindResource("PlainButton"), Content = content, Padding = new Thickness(14), Focusable = false, IsEnabled = target.Enabled, VerticalAlignment = VerticalAlignment.Stretch };
         AutomationProperties.SetAutomationId(tile, $"drop-{source.Id}-{target.Id}");
         AutomationProperties.SetName(tile, $"{target.Title}, {source.Title}");
         if (target.Subtitle is { Length: > 0 }) AutomationProperties.SetHelpText(tile, target.Subtitle);
         var frame = new Border
         {
-            Child = tile, Width = TileWidth, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1.5),
-            Margin = new Thickness(0, 0, TileGap, TileGap), BorderBrush = Brushes.Transparent, AllowDrop = true,
+            Child = tile, MinHeight = LeastHeight, CornerRadius = PanelMetrics.Card, BorderThickness = new Thickness(2),
+            Margin = new Thickness(PanelMetrics.Gap / 2), BorderBrush = Brushes.Transparent, AllowDrop = true,
         };
+        frame.SetResourceReference(Border.BackgroundProperty, "CardBrush");
         if (!target.Enabled) return frame; // a disabled button takes no drag events: the screen refuses the drop
         void Light(bool on)
         {
             if (on) frame.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
             else frame.BorderBrush = Brushes.Transparent;
+            disc.SetResourceReference(Border.BackgroundProperty, on ? "AccentBrush" : "ControlBrush");
+            glyph.SetResourceReference(TextBlock.ForegroundProperty, on ? "OnAccentBrush" : "TextPrimaryBrush");
         }
         void Over(object? _, DragEventArgs e)
         {

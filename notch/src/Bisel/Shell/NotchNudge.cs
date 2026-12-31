@@ -268,7 +268,7 @@ internal sealed class NotchNudge
     void Remember(double x) => Remember(x, _app);
 
     void Remember(double x, string app)
-    { 
+    {
         if (Mode == NotchPositionMode.Everywhere) _gs.NotchX = x;
         else if (app.Length == 0) return;
         else if (x == 0) _gs.NotchSpots.Remove(app);

@@ -813,7 +813,7 @@ public sealed class ShellController : IShell
     /// <summary>Edit mode: moves tab <paramref name="id"/> into the slot held by <paramref name="targetId"/> and saves the order
     /// (ids of tabs that are gone, module off, keep their slot).</summary>
     internal void MoveTab(string id, string targetId)
-    { 
+    {
         var order = _general.TabOrder.ToList();
         foreach (var t in OrderedTabs()) if (!order.Contains(t.Id)) order.Add(t.Id);
         var from = order.IndexOf(id);

@@ -15,19 +15,17 @@ internal static class WeatherSection
         var page = UiKit.Page(L.T("weather.settings.weather"));
 
         var current = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, MaxWidth = 280, TextAlignment = TextAlignment.Right };
-        page.Children.Add(UiKit.Row(L.T("weather.settings.place"), null, current));
+        var placeRow = UiKit.SettingsRow(L.T("weather.settings.place"), null, current);
 
         var box = new TextBox { Width = 200, MaxLength = 100, ToolTip = L.T("weather.settings.town-or-place-name.tip") };
-        var search = new Button { Content = L.T("weather.settings.search"), Style = (Style)Application.Current.FindResource("AccentButton"), Margin = new Thickness(8, 0, 0, 0) };
+        var search = new Button { Content = L.T("weather.settings.search"), Margin = new Thickness(8, 0, 0, 0) };
         var searchRow = new StackPanel { Orientation = Orientation.Horizontal };
         searchRow.Children.Add(box);
         searchRow.Children.Add(search);
-        page.Children.Add(UiKit.Row(L.T("weather.settings.find-a-place"), L.T("weather.settings.find-a-place.hint"), searchRow));
-
-        var result = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -8, 0, 16), Visibility = Visibility.Collapsed };
-        page.Children.Add(result);
-        var list = new ListBox { Margin = new Thickness(0, -8, 0, 16), Visibility = Visibility.Collapsed };
-        page.Children.Add(list);
+        var findRow = UiKit.SettingsRow(L.T("weather.settings.find-a-place"), null, searchRow);
+        var result = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 10, 12, 10), Visibility = Visibility.Collapsed };
+        var list = new ListBox { Margin = new Thickness(2, 4, 2, 4), Visibility = Visibility.Collapsed };
+        page.Children.Add(UiKit.SettingsGroup([placeRow, findRow, result, list]));
 
         var units = UiKit.Segments(["°C, m/s", "°F, mph"], set.Units == WeatherUnits.Imperial ? 1 : 0, i =>
         {
@@ -35,18 +33,14 @@ internal static class WeatherSection
             ctx.Settings.Save("weather", set);
             svc.Reformat();
         });
-        page.Children.Add(UiKit.Row(L.T("weather.settings.units"), null, units));
-
-        page.Children.Add(UiKit.Row(L.T("weather.settings.show-in-the-pill"), L.T("weather.settings.show-in-the-pill.hint"),
-            UiKit.Toggle(set.ShowInPill, v => { set.ShowInPill = v; ctx.Settings.Save("weather", set); svc.Reformat(); })));
+        var unitsRow = UiKit.SettingsRow(L.T("weather.settings.units"), null, units);
+        var pillRow = UiKit.SettingsRow(L.T("weather.settings.show-in-the-pill"), L.T("weather.settings.show-in-the-pill.hint"),
+            UiKit.Toggle(set.ShowInPill, v => { set.ShowInPill = v; ctx.Settings.Save("weather", set); svc.Reformat(); }));
 
         var refresh = new Button { Content = L.T("weather.settings.refresh-now") };
         refresh.Click += (_, _) => { svc.Refresh(); };
-        page.Children.Add(UiKit.Row(L.T("weather.settings.forecast"), L.T("weather.settings.forecast.hint"), refresh));
-
-        var credit = UiKit.Text(L.T("weather.settings.forecasts-from-yr-no-made-by"), "Muted");
-        credit.Margin = new Thickness(0, 8, 0, 0);
-        page.Children.Add(credit);
+        page.Children.Add(UiKit.SettingsGroup([unitsRow, pillRow, UiKit.SettingsRow(L.T("weather.settings.forecast"), L.T("weather.settings.forecast.hint"), refresh)],
+            footer: L.T("weather.settings.forecasts-from-yr-no-made-by")));
 
         void Show(string text, string brushKey)
         {
@@ -62,7 +56,7 @@ internal static class WeatherSection
                 : s.Status switch
                 {
                     WeatherStatus.Ready when s.Stale => ($"{Label(p)}. {s.Message}", "WarningBrush"),
-                    WeatherStatus.Ready => ($"{Label(p)}. {s.UpdatedText}.", "SuccessBrush"),
+                    WeatherStatus.Ready => ($"{Label(p)}. {s.UpdatedText}.", "TextSecondaryBrush"),
                     WeatherStatus.Error => ($"{Label(p)}. {s.Message}", "DangerBrush"),
                     _ => (L.T("weather.settings.fetching-the-forecast", Label(p)), "TextSecondaryBrush"),
                 };
@@ -94,7 +88,7 @@ internal static class WeatherSection
             catch (WeatherException ex) { Show(ex.Message, "DangerBrush"); }
             finally { search.IsEnabled = true; }
         }
-        search.Click += (_, _) => {  Search(); };
+        search.Click += (_, _) => { Search(); };
         box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Search(); } };
 
         ListBoxItem Row(WeatherPlace p)

@@ -21,13 +21,10 @@ public static class GameModeSection
         // Live status: what the bar is doing right now and why.
         var status = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         var dot = UiKit.Glyph(Glyphs.Game, 14);
-        var bar = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 16) };
-        bar.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
-        var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        dot.Margin = new Thickness(0, 0, 10, 0);
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 12, 0), MinHeight = 44 };
+        (dot.Margin, dot.VerticalAlignment) = (new Thickness(0, 0, 10, 0), VerticalAlignment.Center);
         sp.Children.Add(dot);
         sp.Children.Add(status);
-        bar.Child = sp;
         void ShowStatus()
         {
             status.Text = game.IsActive ? L.T("settings.gamemode.game-bar-showing", ShowReason(game.Reason)) : L.T("settings.gamemode.game-bar-not-showing-normal-notch");
@@ -35,27 +32,25 @@ public static class GameModeSection
         }
         Action onState = ShowStatus;
         ShowStatus();
-        page.Children.Add(bar);
-
         // Override: same state as the hotkey and the tray menu.
         GameModeOverride[] modes = [GameModeOverride.Auto, GameModeOverride.ForceOn, GameModeOverride.ForceOff];
         var segBox = UiKit.Segments([L.T("settings.gamemode.auto"), L.T("settings.gamemode.force-on"), L.T("settings.gamemode.force-off")], Array.IndexOf(modes, game.Override), i => game.Override = modes[i]);
         Action<GameModeOverride> onOverride = m => segBox.Select(Array.IndexOf(modes, m));
-        page.Children.Add(UiKit.Row(L.T("settings.gamemode.mode"), keys.Find("gamemode") is { Gesture.Length: > 0 } k
+        var modeRow = UiKit.SettingsRow(L.T("settings.gamemode.mode"), keys.Find("gamemode") is { Gesture.Length: > 0 } k
             ? L.T("settings.gamemode.auto-follows-the-detection-below-cycle", k.Gesture)
-            : L.T("settings.gamemode.auto-follows-the-detection-below-cycle-with"), segBox));
+            : L.T("settings.gamemode.auto-follows-the-detection-below-cycle-with"), segBox);
 
         // Subscribe only while the page is on screen.
         page.Loaded += (_, _) => { game.StatusChanged += onState; game.OverrideChanged += onOverride; ShowStatus(); onOverride(game.Override); };
         page.Unloaded += (_, _) => { game.StatusChanged -= onState; game.OverrideChanged -= onOverride; };
 
-        page.Children.Add(UiKit.Row(L.T("settings.gamemode.automatic-detection"), L.T("settings.gamemode.automatic-detection.hint"),
-            UiKit.Toggle(s.AutoDetect, v => { s.AutoDetect = v; game.SettingsChanged(true); })));
+        page.Children.Add(UiKit.SettingsGroup([sp, modeRow, UiKit.SettingsRow(L.T("settings.gamemode.automatic-detection"), L.T("settings.gamemode.automatic-detection.hint"),
+            UiKit.Toggle(s.AutoDetect, v => { s.AutoDetect = v; game.SettingsChanged(true); }))]));
 
         // Look
-        page.Children.Add(Section(L.T("settings.gamemode.bar")));
-        page.Children.Add(UiKit.Row(L.T("settings.gamemode.opacity"), null, Slider(30, 100, 5, s.Opacity * 100, v => $"{v:0}%", v => { s.Opacity = v / 100; game.SettingsChanged(); }, out _)));
-        page.Children.Add(UiKit.Row(L.T("settings.gamemode.height"), null, Slider(16, 40, 2, s.Height, v => $"{v:0} px", v => { s.Height = v; game.SettingsChanged(); }, out _)));
+        var look = new SettingsRows();
+        look.Add(UiKit.SettingsRow(L.T("settings.gamemode.opacity"), null, Slider(30, 100, 5, s.Opacity * 100, v => $"{v:0}%", v => { s.Opacity = v / 100; game.SettingsChanged(); }, out _)));
+        look.Add(UiKit.SettingsRow(L.T("settings.gamemode.height"), null, Slider(16, 40, 2, s.Height, v => $"{v:0} px", v => { s.Height = v; game.SettingsChanged(); }, out _)));
 
         // Position
         bool sync = false;
@@ -75,21 +70,16 @@ public static class GameModeSection
             };
             presets.Children.Add(b);
         }
-        page.Children.Add(UiKit.Row(L.T("settings.gamemode.position"), L.T("settings.gamemode.position.hint"), presets));
-        page.Children.Add(UiKit.Row(L.T("settings.gamemode.horizontal-offset"), null, xBox));
-        page.Children.Add(UiKit.Row(L.T("settings.gamemode.vertical-offset"), L.T("settings.gamemode.vertical-offset.hint"), yBox));
+        look.Add(UiKit.SettingsRow(L.T("settings.gamemode.position"), L.T("settings.gamemode.position.hint"), presets));
+        look.Add(UiKit.SettingsRow(L.T("settings.gamemode.horizontal-offset"), null, xBox));
+        look.Add(UiKit.SettingsRow(L.T("settings.gamemode.vertical-offset"), L.T("settings.gamemode.vertical-offset.hint"), yBox));
+        page.Children.Add(UiKit.SettingsGroup(look, L.T("settings.gamemode.bar")));
 
         // Segments
-        page.Children.Add(Section(L.T("settings.gamemode.segments")));
-        page.Children.Add(Muted(L.T("settings.gamemode.segments-without-data-stay-hidden-a")));
-        foreach (var sd in segments.Items.Where(x => x.Slot == SegmentSlot.GameBar))
-        {
-            var id = sd.Id;
-            page.Children.Add(UiKit.Row(sd.Title, sd.Hint, UiKit.Toggle(game.IsSegmentOn(id), v => { game.SetSegment(id, v); })));
-        }
+        page.Children.Add(UiKit.SettingsGroup(segments.Items.Where(x => x.Slot == SegmentSlot.GameBar).Select(sd =>
+            UiKit.SettingsRow(sd.Title, sd.Hint, UiKit.Toggle(game.IsSegmentOn(sd.Id), v => game.SetSegment(sd.Id, v)))), L.T("settings.gamemode.segments"), L.T("settings.gamemode.segments-without-data-stay-hidden-a")));
 
         // Per-process lists
-        page.Children.Add(Section(L.T("settings.gamemode.apps")));
         var always = new ListEditor(L.T("settings.gamemode.always-use-game-mode"), L.T("settings.gamemode.process-names-that-get-the-bar"), s.AlwaysGame, game);
         var never = new ListEditor(L.T("settings.gamemode.never-use-game-mode"), L.T("settings.gamemode.exempt-apps-for-example-a-borderless"), s.NeverGame, game);
         always.Other = never; never.Other = always;
@@ -111,13 +101,6 @@ public static class GameModeSection
             _ => reason,
         };
 
-    static TextBlock Section(string text) =>
-        new() { Text = text, Style = Res<Style>("Title"), Margin = new Thickness(0, 8, 0, 12) };
-
-    static TextBlock Muted(string text) =>
-        new() { Text = text, Style = Res<Style>("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -6, 0, 12) };
-
-    /// <param name="set">Runs on every step of a drag, so record the change with <see cref="Bisel.Core.Analytics.TrackGesture"/>.</param>
     static StackPanel Slider(double min, double max, double step, double value, Func<double, string> format, Action<double> set, out Slider slider)
     {
         var label = new TextBlock { Width = 64, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Text = format(value) };
@@ -134,20 +117,18 @@ public static class GameModeSection
     {
         readonly List<string> _list;
         readonly GameModeController _game;
-        readonly StackPanel _rows = new();
-        readonly TextBox _input = new() { Height = 30 };
+        readonly SettingsRows _rows = new();
+        readonly Grid _entry = new() { Margin = new Thickness(8) };
+        readonly TextBox _input = new();
         public ListEditor? Other;
-        public StackPanel Root { get; } = new() { Margin = new Thickness(0, 0, 0, 20) };
+        public StackPanel Root { get; }
 
         public ListEditor(string title, string hint, List<string> list, GameModeController game)
         {
             _list = list; _game = game;
-            Root.Children.Add(new TextBlock { Text = title, FontSize = 13 });
-            Root.Children.Add(new TextBlock { Text = hint, Style = Res<Style>("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 8) });
-
-            var add = new Button { Content = L.T("settings.gamemode.add"), Style = Res<Style>("AccentButton"), Margin = new Thickness(8, 0, 0, 0), Height = 30 };
-            var pick = new Button { Content = L.T("settings.gamemode.running-apps"), Margin = new Thickness(8, 0, 0, 0), Height = 30 };
-            var input = new Grid();
+            var add = new Button { Content = L.T("settings.gamemode.add"), Margin = new Thickness(8, 0, 0, 0) };
+            var pick = new Button { Content = L.T("settings.gamemode.running-apps"), Margin = new Thickness(8, 0, 0, 0) };
+            var input = _entry;
             input.ColumnDefinitions.Add(new ColumnDefinition());
             input.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             input.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -157,22 +138,19 @@ public static class GameModeSection
             _input.KeyDown += (_, e) => { if (e.Key == Key.Enter) Add(_input.Text); };
             add.Click += (_, _) => { Add(_input.Text); };
             pick.Click += (_, _) => { ShowRunning(pick); };
-            Root.Children.Add(input);
-            _rows.Margin = new Thickness(0, 8, 0, 0);
-            Root.Children.Add(_rows);
+            Root = UiKit.SettingsGroup(_rows, title, hint);
             Rebuild();
         }
 
         public void Rebuild()
         {
-            _rows.Children.Clear();
-            if (_list.Count == 0) { _rows.Children.Add(new TextBlock { Text = L.T("settings.gamemode.no-apps-added"), Style = Res<Style>("Muted"), Margin = new Thickness(2, 4, 0, 0) }); return; }
-            foreach (var name in _list.ToArray()) _rows.Children.Add(Row(name));
+            _rows.Children.Clear(); // the entry goes back in below
+            _rows.Set([.. _list.Select(Row), _entry]);
         }
 
         FrameworkElement Row(string name)
         {
-            var g = new Grid();
+            var g = new Grid { Margin = new Thickness(12, 4, 8, 4), MinHeight = 32 };
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -180,11 +158,7 @@ public static class GameModeSection
             Grid.SetColumn(x, 1);
             x.Click += (_, _) => { _list.Remove(name); _game.SettingsChanged(true); Rebuild(); };
             g.Children.Add(x);
-            var b = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 2, 4, 2), Margin = new Thickness(0, 0, 0, 4), Child = g };
-            b.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
-            b.MouseEnter += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "ControlHoverBrush");
-            b.MouseLeave += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
-            return b;
+            return g;
         }
 
         void Add(string text)

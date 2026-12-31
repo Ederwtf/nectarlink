@@ -64,25 +64,16 @@ public static class UiKit
     }
 
     /// <summary>A settings row: label and optional hint on the left, control on the right.</summary>
-    public static Grid Row(string label, string? hint, FrameworkElement control) => CreateRow(label, hint, control, grouped: false);
 
     /// <summary>A padded row for a SettingsGroup, with readable secondary text.</summary>
-    public static Grid SettingsRow(string label, string? hint, FrameworkElement control) => CreateRow(label, hint, control, grouped: true);
-
-    /// <summary>Changes the hint of a row made by <see cref="Row"/> or <see cref="SettingsRow"/> with a hint.</summary>
-    public static void SetRowHint(Grid row, string hint)
+    public static Grid SettingsRow(string label, string? hint, FrameworkElement control)
     {
-        if (row.Children[0] is StackPanel { Children.Count: > 1 } left && left.Children[1] is TextBlock t) t.Text = hint;
-    }
-
-    static Grid CreateRow(string label, string? hint, FrameworkElement control, bool grouped)
-    {
-        var g = new Grid { Margin = grouped ? new Thickness(12, 8, 12, 8) : new Thickness(0, 0, 0, 16), MinHeight = grouped ? 28 : 0 };
+        var g = new Grid { Margin = new Thickness(12, 8, 12, 8), MinHeight = 28 };
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 24, 0) };
         left.Children.Add(new TextBlock { Text = label, FontSize = 13 });
-        if (hint is not null) left.Children.Add(new TextBlock { Text = hint, Style = Res<Style>(grouped ? "Caption" : "Muted"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        if (hint is not null) left.Children.Add(new TextBlock { Text = hint, Style = Res<Style>("Caption"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         control.VerticalAlignment = VerticalAlignment.Center;
         // The row's label names its control, and the unnamed inputs of a small group (a slider next to its value, a box next to its button).
         if (string.IsNullOrEmpty(AutomationProperties.GetName(control))) AutomationProperties.SetName(control, label);
@@ -94,6 +85,11 @@ public static class UiKit
         g.Children.Add(left);
         g.Children.Add(control);
         return g;
+    }
+    /// <summary>Changes the hint of a row made by <see cref="Row"/> or <see cref="SettingsRow"/> with a hint.</summary>
+    public static void SetRowHint(Grid row, string hint)
+    {
+        if (row.Children[0] is StackPanel { Children.Count: > 1 } left && left.Children[1] is TextBlock t) t.Text = hint;
     }
 
     /// <summary>Rounded settings group with inset separators. Rows own their padding.</summary>
@@ -107,17 +103,8 @@ public static class UiKit
             heading.Margin = new Thickness(12, 0, 0, 8);
             outer.Children.Add(heading);
         }
-        var content = new StackPanel();
-        foreach (var row in rows)
-        {
-            if (content.Children.Count > 0)
-            {
-                var separator = new Border { Height = 1, Margin = new Thickness(12, 0, 12, 0) };
-                separator.SetResourceReference(Border.BackgroundProperty, "StrokeBrush");
-                content.Children.Add(separator);
-            }
-            content.Children.Add(row);
-        }
+        var content = rows as SettingsRows ?? new SettingsRows();
+        if (rows is not SettingsRows) content.Set(rows);
         var box = new Border { CornerRadius = new CornerRadius(12), Child = content };
         box.SetResourceReference(Border.BackgroundProperty, "CardBrush");
         outer.Children.Add(box);

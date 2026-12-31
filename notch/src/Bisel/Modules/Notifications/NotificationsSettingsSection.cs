@@ -88,7 +88,7 @@ internal static class NotificationsSettingsSection
         if (apps.Count == 0) appRows.Add(new Border { Padding = new Thickness(16, 12, 16, 12), Child = Note(L.T("notifications.settings.apps-appear-here-after-their-first")) });
         foreach (var app in apps)
             appRows.Add(UiKit.SettingsRow(app, null, UiKit.Toggle(!cfg.MutedApps.Contains(app, StringComparer.OrdinalIgnoreCase), on =>
-            { 
+            {
                 cfg.MutedApps.RemoveAll(a => string.Equals(a, app, StringComparison.OrdinalIgnoreCase));
                 if (!on) cfg.MutedApps.Add(app);
                 m.SaveSettings();
@@ -103,7 +103,7 @@ internal static class NotificationsSettingsSection
         foreach (var v in values) c.Items.Add(label(v));
         // A hand-edited value that is not in the list shows as the nearest choice until the user picks one.
         c.SelectedIndex = Array.IndexOf(values, values.MinBy(v => Math.Abs(v - current)));
-        c.SelectionChanged += (_, _) => {   if (c.SelectedIndex >= 0) set(values[c.SelectedIndex]); };
+        c.SelectionChanged += (_, _) => { if (c.SelectedIndex >= 0) set(values[c.SelectedIndex]); };
         return c;
     }
 

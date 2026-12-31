@@ -128,16 +128,15 @@ internal static class HeadphonesSection
 
         var connected = UiKit.Toggle(set.ShowConnected, v => { set.ShowConnected = v; Save(); });
         AutomationProperties.SetAutomationId(connected, "headphones-show-connected");
-        page.Children.Add(UiKit.Row(L.T("headphones.show-connected"), L.T("headphones.show-connected.hint"), connected));
+        var connectedRow = UiKit.SettingsRow(L.T("headphones.show-connected"), L.T("headphones.show-connected.hint"), connected);
 
         var showCase = UiKit.Toggle(set.ShowCase, v => { set.ShowCase = v; Save(); });
         AutomationProperties.SetAutomationId(showCase, "headphones-show-case");
-        var caseRow = UiKit.Row(L.T("headphones.show-case"), L.T("headphones.show-case.hint"), showCase);
-        page.Children.Add(caseRow);
+        var caseRow = UiKit.SettingsRow(L.T("headphones.show-case"), L.T("headphones.show-case.hint"), showCase);
 
         var low = UiKit.Toggle(set.LowBattery, v => { set.LowBattery = v; Save(); });
         AutomationProperties.SetAutomationId(low, "headphones-low-battery");
-        page.Children.Add(UiKit.Row(L.T("headphones.low-battery"), L.T("headphones.low-battery.hint"), low));
+        page.Children.Add(UiKit.SettingsGroup([connectedRow, caseRow, UiKit.SettingsRow(L.T("headphones.low-battery"), L.T("headphones.low-battery.hint"), low)]));
 
         UiKit.Watch(caseRow, st, () => caseRow.Visibility = st.AirPodsPaired ? Visibility.Visible : Visibility.Collapsed, nameof(HeadphonesState.AirPodsPaired));
         return page;

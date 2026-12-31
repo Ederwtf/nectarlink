@@ -44,7 +44,7 @@ public sealed class ColorPickerModule : INotchModule
 
     /// <summary>Copies the hex code and moves it to the front of the recent list.</summary>
     void Use(string hex)
-    { 
+    {
         try { System.Windows.Clipboard.SetText(hex); }
         catch (Exception ex) { Log.Warn("Color copy failed", ex); }
         _s.Recent.Remove(hex);

@@ -46,7 +46,7 @@ internal sealed class CardResizeHandle : Thumb
             // Convert back to a stable window coordinate so snapping/reflow cannot compound them.
             var pointer = TranslatePoint(new Point(_press.X + e.HorizontalChange, _press.Y + e.VerticalChange), _dragRoot);
             var width = WidthOf(_startSize) + (pointer.X - _pointerStart.X) * _direction;
-            SetSize(host.Descriptor.SupportedSizes.MinBy(s => Math.Abs(WidthOf(s) - width)), track: false);
+            SetSize(host.Descriptor.SupportedSizes.MinBy(s => Math.Abs(WidthOf(s) - width)));
         };
         DragCompleted += (_, e) => { if (_host.IsEditMode) _layout.EndResize(_host.CardId, _startSize, e.Canceled); _dragRoot = null; };
     }
@@ -55,7 +55,7 @@ internal sealed class CardResizeHandle : Thumb
     internal int Columns => (int)Size;
     internal int MaximumColumns => (int)_host.Descriptor.SupportedSizes[^1];
     static double WidthOf(CardSize size) => (int)size * (HomeView.Unit + HomeView.Gap) - HomeView.Gap;
-    void SetSize(CardSize size, bool track = true) { if (_host.IsEditMode) _layout.SetSize(_host.CardId, size, track); }
+    void SetSize(CardSize size) { if (_host.IsEditMode) _layout.SetSize(_host.CardId, size); }
 
     internal void SyncSize()
     {

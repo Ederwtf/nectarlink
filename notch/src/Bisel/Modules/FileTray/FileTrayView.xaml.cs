@@ -77,7 +77,7 @@ public partial class FileTrayView : UserControl
     void OnRemove(object sender, RoutedEventArgs e) { if (Item(sender) is { } it) _svc.Remove(it); }
 
     void OnCopyPath(object sender, RoutedEventArgs e)
-    { 
+    {
         if (Item(sender) is not { } it) return;
         try { System.Windows.Clipboard.SetText(it.Path); _svc.SetStatus(L.T("filetray.path-copied")); }
         catch (Exception ex) { Log.Warn("FileTray: copy path failed", ex); _svc.SetStatus(L.T("filetray.could-not-copy-the-path")); }

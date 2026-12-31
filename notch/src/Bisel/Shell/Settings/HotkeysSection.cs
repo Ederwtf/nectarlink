@@ -12,27 +12,24 @@ public static class HotkeysSection
     public static FrameworkElement Create(Shortcuts keys)
     {
         var page = UiKit.Page(L.T("settings.hotkeys.title"));
-        var intro = UiKit.Text(L.T("settings.hotkeys.click-a-box-then-press-the"));
-        intro.Margin = new Thickness(0, -6, 0, 16);
-        page.Children.Add(intro);
+        page.Children.Add(UiKit.SettingsIntro(L.T("settings.hotkeys.click-a-box-then-press-the")));
 
         var refresh = new List<Action>();
+        var rows = new SettingsRows();
         ShortcutGroup? group = null;
+        void Close() { if (rows.Children.Count > 0) page.Children.Add(UiKit.SettingsGroup(rows, group?.Title, group?.Hint)); }
         foreach (var s in keys.Items)
         {
-            if (s.Group != group && (group = s.Group) is not null)
+            if (s.Group != group)
             {
-                var title = UiKit.Text(group.Title, "Title");
-                title.Margin = new Thickness(0, 8, 0, 4);
-                page.Children.Add(title);
-                var hint = UiKit.Text(group.Hint);
-                hint.Margin = new Thickness(0, 0, 0, 12);
-                page.Children.Add(hint);
+                Close();
+                (group, rows) = (s.Group, new());
             }
             var (row, update) = Recorder(keys, s);
-            page.Children.Add(UiKit.Row(s.Title, s.Hint.Length > 0 ? s.Hint : null, row));
+            rows.Add(UiKit.SettingsRow(s.Title, s.Hint.Length > 0 ? s.Hint : null, row));
             refresh.Add(update);
         }
+        Close();
         void Refresh() { foreach (var r in refresh) r(); }
         // Subscribe only while the page is in the tree: the settings window is recreated on every open.
         page.Loaded += (_, _) => { keys.Changed += Refresh; Refresh(); };
@@ -45,8 +42,8 @@ public static class HotkeysSection
     {
         var box = new TextBox
         {
-            Width = 180, IsReadOnly = true, IsReadOnlyCaretVisible = false, TextAlignment = TextAlignment.Center,
-            FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12, Cursor = Cursors.Arrow, ToolTip = L.T("settings.hotkeys.click-then-press-the-new-shortcut.tip"),
+            Width = 140, IsReadOnly = true, IsReadOnlyCaretVisible = false, TextAlignment = TextAlignment.Center,
+            FontSize = 12, Cursor = Cursors.Arrow, ToolTip = L.T("settings.hotkeys.click-then-press-the-new-shortcut.tip"),
         };
         var note = new TextBlock { Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
         note.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");

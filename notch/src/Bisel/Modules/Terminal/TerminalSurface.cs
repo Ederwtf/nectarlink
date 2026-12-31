@@ -97,7 +97,6 @@ internal sealed class TerminalSurface : FrameworkElement, IExclusiveKeyboardInpu
             _scroll = Math.Clamp(_scroll + (key == Key.PageUp ? _buffer.Rows : -_buffer.Rows), 0, _buffer.Capture().HistoryCount);
             InvalidateVisual(); e.Handled = true; return;
         }
-        if (key == Key.Enter) { }
         if (TerminalInput.KeyText(key, mods, _buffer.ApplicationCursor) is { } input) { Send(input); e.Handled = true; }
         // Printable keys reach TextInput, including the current Windows keyboard layout and composed Unicode text.
     }

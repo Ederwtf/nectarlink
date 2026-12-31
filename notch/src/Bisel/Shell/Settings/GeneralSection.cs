@@ -25,14 +25,14 @@ public static class GeneralSection
     {
         // One display, or the pill on every display.
         var monitors = Monitors.List();
-        var display = Named(new ComboBox { Width = 220 }, "display");
+        var display = Named(new ComboBox { MinWidth = 180, MaxWidth = 260 }, "display");
         for (var i = 0; i < monitors.Count; i++) display.Items.Add(monitors[i].Label(i));
         if (monitors.Count > 1 || gs.AllDisplays) display.Items.Add(L.T("settings.general.all-displays"));
         display.SelectedIndex = gs.AllDisplays ? display.Items.Count - 1 : Math.Clamp(gs.MonitorIndex, 0, Math.Max(0, monitors.Count - 1));
         var displayRow = UiKit.SettingsRow(L.T("settings.general.monitor"), "", display);
 
         // One spot for every app, or a spot per app; Reset centers it (and forgets the app spots).
-        var position = Named(new ComboBox { Width = 180, Items = { L.T("settings.general.same-for-every-app"), L.T("settings.general.each-app-has-its-own") },
+        var position = Named(new ComboBox { MinWidth = 120, Items = { L.T("settings.general.same-for-every-app"), L.T("settings.general.each-app-has-its-own") },
             SelectedIndex = gs.NotchPosition == NotchPositionMode.PerApp ? 1 : 0 }, "notch-position");
         var reset = new Button { Content = L.T("settings.general.reset"), Margin = new Thickness(8, 0, 0, 0) };
         reset.Click += (_, _) => resetSpots();
@@ -115,7 +115,7 @@ public static class GeneralSection
     /// <summary>System default, then each catalog language by its own name. Applies on restart.</summary>
     static FrameworkElement Language(GeneralSettings gs, Action restart)
     {
-        var language = Named(new ComboBox { Width = 180 }, "language");
+        var language = Named(new ComboBox { MinWidth = 160 }, "language");
         language.Items.Add(L.T("settings.general.language.system-default"));
         foreach (var l in L.Languages) language.Items.Add(l.Name);
         language.SelectedIndex = L.Languages.ToList().FindIndex(l => l.Code == gs.Language) + 1; // an unknown code shows as System default

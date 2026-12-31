@@ -15,11 +15,8 @@ public static class SoundsSection
     public static FrameworkElement Create(Sounds sounds)
     {
         var page = UiKit.Page(L.T("settings.sounds.title"));
-        var intro = UiKit.Text(L.T("settings.sounds.each-sound-is-one-of-your"));
-        intro.Margin = new Thickness(0, -6, 0, 16);
-        page.Children.Add(intro);
-        foreach (var s in sounds.Items) page.Children.Add(Row(sounds, s));
-        if (sounds.Items.Count == 0) page.Children.Add(UiKit.Text(L.T("settings.sounds.no-feature-that-plays-a-sound")));
+        page.Children.Add(sounds.Items.Count == 0 ? UiKit.SettingsIntro(L.T("settings.sounds.no-feature-that-plays-a-sound"))
+            : UiKit.SettingsGroup(sounds.Items.Select(s => Row(sounds, s)), footer: L.T("settings.sounds.each-sound-is-one-of-your")));
         return page;
     }
 
@@ -32,14 +29,14 @@ public static class SoundsSection
             MaxWidth = 160, TextTrimming = TextTrimming.CharacterEllipsis,
         };
         var play = new Button { Style = icon, Content = Glyphs.Play, ToolTip = L.T("settings.sounds.play.tip") };
-        var choose = new Button { Content = L.T("settings.sounds.choose"), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(4, 0, 0, 0) };
+        var choose = new Button { Content = L.T("settings.sounds.choose"), Margin = new Thickness(4, 0, 0, 0) };
         var reset = new Button { Style = icon, Content = Glyphs.Refresh, ToolTip = L.T("settings.sounds.use-the-windows-sound.tip"), Margin = new Thickness(4, 0, -6, 0) };
 
         void Update()
         {
             name.Text = s.File.Length > 0 ? Path.GetFileName(s.File) : L.T("settings.sounds.windows-sound");
             name.ToolTip = s.File.Length > 0 ? s.File : null;
-            reset.Visibility = s.File.Length > 0 ? Visibility.Visible : Visibility.Hidden;
+            reset.Visibility = s.File.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         void Use(string file)
         {
@@ -49,7 +46,7 @@ public static class SoundsSection
         }
         play.Click += (_, _) => { sounds.Play(s); };
         choose.Click += (_, _) =>
-        { 
+        {
             var dlg = new OpenFileDialog { Title = L.T("settings.sounds.choose-a-sound", s.Title), Filter = Sounds.Filter };
             if (dlg.ShowDialog(Window.GetWindow(choose)) == true) Use(dlg.FileName);
         };
@@ -62,10 +59,9 @@ public static class SoundsSection
         p.Children.Add(reset);
         Update();
 
-        // The whole row takes a dropped audio file. The border bleeds 8 DIPs out so the highlight has room without moving the content.
-        var row = UiKit.Row(s.Title, s.Hint.Length > 0 ? s.Hint : null, p);
-        row.Margin = new Thickness(0);
-        var target = new Border { Child = row, CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(-8, -6, -8, 10), Background = Brushes.Transparent, AllowDrop = true };
+        // The whole row takes a dropped audio file.
+        var row = UiKit.SettingsRow(s.Title, s.Hint.Length > 0 ? s.Hint : null, p);
+        var target = new Border { Child = row, CornerRadius = new CornerRadius(12), Background = Brushes.Transparent, AllowDrop = true };
         void Highlight(bool on)
         {
             if (on) target.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");

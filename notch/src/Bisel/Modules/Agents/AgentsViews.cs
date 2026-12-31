@@ -351,9 +351,7 @@ internal static class AgentsSettings
     public static FrameworkElement Create(AgentsModule m, AgentsConfig cfg, bool readOnly)
     {
         var page = UiKit.Page(L.T("agents.name"));
-        var intro = UiKit.Text(L.T("agents.t3-code-sessions-appear-automatically-while"), "Muted");
-        intro.Margin = new Thickness(0, -8, 0, 16);
-        page.Children.Add(intro);
+        var connections = new SettingsRows();
 
         // A snapshot shows the default Claude Code row receiving and the Codex row connected and waiting, whatever is installed, without reading either file.
         var syncs = new List<Action>();
@@ -361,9 +359,9 @@ internal static class AgentsSettings
         {
             if (readOnly) hooks.Demo = HookStatus.Connected;
             var button = new Button { MinWidth = 96, IsEnabled = !readOnly };
-            var row = UiKit.Row(hooks.Title, "", button);
+            var row = UiKit.SettingsRow(hooks.Title, "", button);
             var hint = (TextBlock)((StackPanel)row.Children[0]).Children[1];
-            page.Children.Add(row);
+            connections.Add(row);
             var connected = false;
 
             void Sync()
@@ -404,10 +402,11 @@ internal static class AgentsSettings
         page.Loaded += (_, _) => { m.HooksChanged += SyncAll; SyncAll(); };
         page.Unloaded += (_, _) => m.HooksChanged -= SyncAll;
 
-        page.Children.Add(UiKit.Row(L.T("agents.sound-when-an-agent-needs-you"), L.T("agents.sound-when-an-agent-needs-you.hint"),
-            UiKit.Toggle(cfg.SoundNeedsYou, on => { cfg.SoundNeedsYou = on; m.SaveSettings(); })));
-        page.Children.Add(UiKit.Row(L.T("agents.sound-when-an-agent-finishes"), L.T("agents.sound-when-an-agent-needs-you.hint"),
-            UiKit.Toggle(cfg.SoundDone, on => { cfg.SoundDone = on; m.SaveSettings(); })));
+        page.Children.Add(UiKit.SettingsGroup(connections, L.T("agents.settings.connections"), L.T("agents.t3-code-sessions-appear-automatically-while")));
+        page.Children.Add(UiKit.SettingsGroup([
+            UiKit.SettingsRow(L.T("agents.sound-when-an-agent-needs-you"), null, UiKit.Toggle(cfg.SoundNeedsYou, on => { cfg.SoundNeedsYou = on; m.SaveSettings(); })),
+            UiKit.SettingsRow(L.T("agents.sound-when-an-agent-finishes"), null, UiKit.Toggle(cfg.SoundDone, on => { cfg.SoundDone = on; m.SaveSettings(); })),
+        ], L.T("agents.settings.sounds"), L.T("agents.sound-when-an-agent-needs-you.hint")));
         return page;
     }
 }
