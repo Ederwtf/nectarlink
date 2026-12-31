@@ -491,26 +491,42 @@ private:
         borderCursorActive_ = true;
     }
 
+    // What a point in the title bar is on: a control, or something that covers
+    // what's under it without being one (Glass's band, TitleBand.qml, which the
+    // page's own controls scroll under).
+    enum class Hit { Nothing, Cover, Control };
+
     bool hitInteractiveControl(QQuickItem *item, const QPointF &scenePos) const
     {
+        return hitAt(item, scenePos) == Hit::Control;
+    }
+
+    Hit hitAt(QQuickItem *item, const QPointF &scenePos) const
+    {
         if (!item || !item->isVisible() || !item->isEnabled() || item->opacity() <= 0.0)
-            return false;
+            return Hit::Nothing;
         const QPointF localPos = item->mapFromScene(scenePos);
         if (!item->contains(localPos))
-            return false;
+            return Hit::Nothing;
         if (item == window_->maximizeButton() || item->property("_nl_caption_hole").toBool())
-            return true;
-        const auto children = item->childItems();
+            return Hit::Control;
+        if (item->property("_nl_caption_cover").toBool())
+            return Hit::Cover;
+        // From the one on top down, as they're drawn.
+        auto children = item->childItems();
+        std::stable_sort(children.begin(), children.end(),
+                         [](const QQuickItem *a, const QQuickItem *b) { return a->z() < b->z(); });
         for (int i = children.size() - 1; i >= 0; --i) {
-            if (hitInteractiveControl(children[i], scenePos))
-                return true;
+            const Hit hit = hitAt(children[i], scenePos);
+            if (hit != Hit::Nothing)
+                return hit;
         }
         if (item != window_->contentItem()
             && item->acceptedMouseButtons() != Qt::NoButton
             && !isStillFlickable(item)) {
-            return true;
+            return Hit::Control;
         }
-        return false;
+        return Hit::Nothing;
     }
 
     // A Flickable that doesn't flick (the room around the rail and pages,

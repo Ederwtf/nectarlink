@@ -24257,6 +24257,11 @@ What it needs
         <translation>海洋</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="585"/>
+        <source>Blue</source>
+        <translation>蓝色</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="586"/>
         <source>Black</source>
         <translation>黑色</translation>

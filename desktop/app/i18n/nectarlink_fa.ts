@@ -27082,6 +27082,11 @@ What it needs
         <translation>اقیانوس</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="585"/>
+        <source>Blue</source>
+        <translation>آبی</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="586"/>
         <source>Black</source>
         <translation>سیاه</translation>

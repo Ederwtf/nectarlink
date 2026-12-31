@@ -69,7 +69,28 @@ Item {
 
     implicitHeight: stackTrailing
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
-        : Math.max(56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
+        : Math.max(Theme.glass ? 48 : 56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
+
+    // Glass: the rows of a group have a hairline between them, also where the
+    // column has no Divider of its own.
+    readonly property bool lined: {
+        if (!Theme.glass || !parent || parent.spacing === undefined)
+            return false
+        const all = parent.children
+        let above = null
+        for (let i = 0; i < all.length && all[i] !== row; i++) {
+            if (all[i].visible && all[i].height > 0)
+                above = all[i]
+        }
+        return above !== null && above.isDivider !== true
+    }
+    Loader {
+        active: row.lined
+        width: row.width
+        height: 1
+        y: -Math.ceil((row.parent && row.parent.spacing || 0) / 2)
+        sourceComponent: Divider {}
+    }
 
     SettingsIcon {
         id: icon
@@ -104,6 +125,7 @@ Item {
                 opacity: row.dimmed ? 0.62 : 1
                 role: "title"
                 size: 14
+                weight: Theme.glass ? 500 : spec.weight
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
             }

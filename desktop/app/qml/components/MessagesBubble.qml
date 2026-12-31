@@ -87,7 +87,7 @@ Item {
         width: Math.max(pictures.width, audiosCol.width, Math.min(text.implicitWidth, bubble.maxWidth - 28) + 28)
         height: pictures.height + audiosCol.height + (text.visible ? text.height + 18 : 0)
         radius: 18
-        color: bubble.mine ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
+        color: bubble.mine ? Theme.sentBubble : Theme.pageFill(Theme.surfaceContainerHigh)
         border.width: Theme.graphite ? 1 : 0
         border.color: Theme.outlineVariant
         Column {
@@ -180,12 +180,12 @@ Item {
                         Rectangle {
                             width: 28; height: 28; radius: 14
                             anchors.verticalCenter: parent.verticalCenter
-                            color: bubble.mine ? Theme.primary : Theme.secondaryContainer
+                            color: bubble.mine && !Theme.glass ? Theme.primary : Theme.secondaryContainer
                             Icon {
                                 anchors.centerIn: parent
                                 size: 16
                                 name: Icons.speaker
-                                color: bubble.mine ? Theme.primaryContent : Theme.secondaryContainerContent
+                                color: bubble.mine && !Theme.glass ? Theme.primaryContent : Theme.secondaryContainerContent
                             }
                         }
                         Column {
@@ -194,12 +194,12 @@ Item {
                             Txt {
                                 role: "bodySmall"
                                 weight: 600
-                                color: bubble.mine ? Theme.primaryContainerContent : Theme.surfaceContent
+                                color: bubble.mine ? Theme.sentBubbleContent : Theme.surfaceContent
                                 text: qsTranslate("MessagesPage", "Voice note")
                             }
                             Txt {
                                 role: "caption"
-                                color: bubble.mine ? Theme.primaryContainerContent : Theme.surfaceContentVariant
+                                color: bubble.mine ? Theme.sentBubbleContent : Theme.surfaceContentVariant
                                 opacity: 0.8
                                 text: (audioPill.modelData.size || "") + (audioPill.modelData.url && audioPill.modelData.url.length > 0 ? qsTranslate("MessagesPage", " · Click to play") : qsTranslate("MessagesPage", " · Loading…"))
                             }
@@ -219,7 +219,7 @@ Item {
             width: Math.min(implicitWidth, bubble.maxWidth - 28)
             visible: bubble.message.body.length > 0 || bubble.message.attachments > 0
             text: bubble.message.body.length > 0
-                ? (bubble.hasUrl ? Format.linkified(bubble.message.body) : bubble.message.body)
+                ? (bubble.hasUrl ? Format.linkified(bubble.message.body, onAccent ? String(Theme.sentBubbleContent) : undefined) : bubble.message.body)
                 : qsTranslate("MessagesPage", "Attachment (open it on the phone)")
             readOnly: true
             selectByMouse: !msgSel.active
@@ -233,9 +233,10 @@ Item {
             font.pixelSize: Theme.textPx(14)
             renderType: Theme.textRenderType
             font.italic: bubble.message.body.length === 0
-            color: bubble.mine ? Theme.primaryContainerContent : Theme.surfaceContent
-            selectionColor: Theme.primary
-            selectedTextColor: Theme.primaryContent
+            color: bubble.mine ? Theme.sentBubbleContent : Theme.surfaceContent
+            readonly property bool onAccent: bubble.mine && Theme.glass
+            selectionColor: onAccent ? Theme.primaryContent : Theme.primary
+            selectedTextColor: onAccent ? Theme.primary : Theme.primaryContent
         }
     }
     // A ring to choose it by while selecting, a check when chosen.

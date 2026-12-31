@@ -472,7 +472,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         anchors.margins: Theme.contentPadding / 2
-        radius: Theme.radiusXl
+        radius: Theme.glass ? Theme.radiusLg : Theme.radiusXl
         visible: opacity > 0
         opacity: drop.containsDrag ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }

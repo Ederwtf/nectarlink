@@ -88,9 +88,9 @@ Item {
         width: Math.min(body.implicitWidth, note.maxWidth - 28) + 28
         height: body.height + 18
         radius: 18
-        color: note.mine ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
+        color: note.mine ? Theme.sentBubble : Theme.pageFill(Theme.surfaceContainerHigh)
         border.width: note.editing ? 2 : (Theme.graphite ? 1 : 0)
-        border.color: note.editing ? Theme.primary : Theme.outlineVariant
+        border.color: note.editing ? (note.mine && Theme.glass ? Theme.surfaceContent : Theme.primary) : Theme.outlineVariant
 
         // Part of it can be selected with the mouse and copied with Ctrl+C.
         TextEdit {
@@ -100,7 +100,7 @@ Item {
             anchors.leftMargin: 14
             y: 9
             width: Math.min(implicitWidth, note.maxWidth - 28)
-            text: note.hasUrl ? Format.linkified(note.text) : note.text
+            text: note.hasUrl ? Format.linkified(note.text, onAccent ? String(Theme.sentBubbleContent) : undefined) : note.text
             readOnly: true
             selectByMouse: true
             wrapMode: TextEdit.Wrap
@@ -111,9 +111,10 @@ Item {
             font.variableAxes: Theme.fieldAxes
             font.pixelSize: Theme.textPx(14)
             renderType: Theme.textRenderType
-            color: note.mine ? Theme.primaryContainerContent : Theme.surfaceContent
-            selectionColor: Theme.primary
-            selectedTextColor: Theme.primaryContent
+            color: note.mine ? Theme.sentBubbleContent : Theme.surfaceContent
+            readonly property bool onAccent: note.mine && Theme.glass
+            selectionColor: onAccent ? Theme.primaryContent : Theme.primary
+            selectedTextColor: onAccent ? Theme.primary : Theme.primaryContent
             Accessible.name: note.text
             Accessible.description: note.stateText.length > 0 ? note.stateText + ", " + note.timeText : note.timeText
         }

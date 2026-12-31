@@ -132,7 +132,9 @@ QtObject {
     // Text as HTML with its web links clickable. Quotes are escaped and end a
     // link, so a text can't add attributes to the link it makes. Each link is
     // matched once and trimmed after, so a long one takes no longer than its length.
-    function linkified(text) {
+    // `color` is the links' own, where the usual one can't be read.
+    function linkified(text, color) {
+        const style = color === undefined ? "" : " style=\"color:" + color + "\""
         const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>")
         return escaped.replace(/\bhttps?:\/\/[^\s<]+/g, (run) => {
@@ -141,7 +143,7 @@ QtObject {
             while (end > 0 && ".,;:!?)]".indexOf(run[end - 1]) >= 0)
                 end--
             const url = run.slice(0, end)
-            return /^https?:\/\/./.test(url) ? "<a href=\"" + url + "\">" + url + "</a>" + run.slice(end) : run
+            return /^https?:\/\/./.test(url) ? "<a href=\"" + url + "\"" + style + ">" + url + "</a>" + run.slice(end) : run
         })
     }
 

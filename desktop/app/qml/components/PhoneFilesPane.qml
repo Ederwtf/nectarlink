@@ -611,6 +611,7 @@ Item {
 
         Item {
             id: placesHeader
+            y: Theme.barInset
             width: parent.width
             height: 56
             Segmented {
@@ -700,6 +701,7 @@ Item {
         // Toolbar: where you are and what you can do, or what's picked.
         PhoneFilesToolbar {
             id: toolbar
+            y: Theme.barInset
             pane: pane
             folderPane: folderPane
             fileList: listArea.fileList

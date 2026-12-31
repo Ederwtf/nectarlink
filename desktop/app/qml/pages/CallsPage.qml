@@ -228,6 +228,7 @@ Item {
 
         Item {
             id: listHeader
+            y: Theme.barInset
             width: parent.width
             height: 56
             Segmented {

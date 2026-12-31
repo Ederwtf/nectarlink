@@ -854,6 +854,12 @@ NativeWindow {
     }
 
     // ---- Navigation rail ----
+    // Glass: with the names beside the icons once the pages have room next to it.
+    Binding {
+        target: Theme
+        property: "roomForSideBar"
+        value: shell.contentWidth >= Theme.layout.glass.sideBarFrom
+    }
     NavRail {
         id: rail
         parent: shell.contentItem
@@ -891,7 +897,7 @@ NativeWindow {
         height: parent.height
         // The pages' rounded corner faces the rail: top right when mirrored.
         readonly property bool rtl: LayoutMirroring.enabled
-        readonly property real railCorner: Theme.fluent ? 8 : 18
+        readonly property real railCorner: Theme.fluent ? 8 : Theme.glass ? 0 : 18
 
         // Fluent: pages sit on one layer over Mica, rounded at the top left with
         // a hairline, as in WinUI's NavigationView. The title bar stays on Mica.
@@ -908,8 +914,18 @@ NativeWindow {
             border.color: Theme.layerStroke
         }
 
+        // Glass: the page scrolls under the title bar, which is over both. Tab still
+        // reaches the bar first.
+        TitleBand {
+            z: 1
+            visible: Theme.barFloats
+            page: pageHost
+            width: parent.width
+        }
+
         MainTopBar {
             id: topBar
+            z: 2
             window: window
             anchors.left: parent.left
             width: parent.width - captionButtons.width
@@ -942,7 +958,9 @@ NativeWindow {
 
         Rectangle {
             id: pages
-            anchors.top: topBar.bottom
+            // Glass: up to the window's top, under the title bar.
+            anchors.top: parent.top
+            anchors.topMargin: Theme.barFloats ? 0 : Theme.topBarHeight
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true

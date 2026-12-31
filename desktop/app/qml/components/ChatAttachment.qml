@@ -22,6 +22,8 @@ Item {
     property string size
     property string thumbUrl
     property bool mine: false
+    // In the accent's soft fill; Glass keeps files on a plain one.
+    readonly property bool tinted: mine && !Theme.glass
     // Unix seconds.
     property real timestamp: 0
     // The day, above the first item of a day ("" for none).
@@ -154,7 +156,7 @@ Item {
             ? preview.height + caption.implicitHeight + 18
             : leading.height + 16
         radius: 18
-        color: attachment.mine ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
+        color: attachment.tinted ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
         border.width: Theme.focusVisible(bubble) ? 2 : (Theme.graphite ? 1 : 0)
         border.color: Theme.focusVisible(bubble) ? Theme.primary : Theme.outlineVariant
         activeFocusOnTab: true
@@ -209,14 +211,14 @@ Item {
                 anchors.fill: parent
                 visible: attachment.isPicture && picture.status !== Image.Ready
                 radius: 14
-                color: attachment.mine ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
+                color: attachment.tinted ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
             }
             Rectangle {
                 objectName: "videoTile"
                 anchors.fill: parent
                 visible: attachment.isVideo
                 radius: 14
-                color: attachment.mine ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
+                color: attachment.tinted ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
                 Rectangle {
                     objectName: "playBadge"
                     anchors.centerIn: parent
@@ -268,7 +270,7 @@ Item {
                 anchors.fill: parent
                 visible: !attachment.hasThumb
                 radius: 12
-                color: attachment.mine ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
+                color: attachment.tinted ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
                 Icon {
                     anchors.centerIn: parent
                     size: 24
@@ -296,7 +298,7 @@ Item {
                 weight: 600
                 elide: Text.ElideMiddle
                 maximumLineCount: 1
-                color: attachment.mine ? Theme.primaryContainerContent : Theme.surfaceContent
+                color: attachment.tinted ? Theme.primaryContainerContent : Theme.surfaceContent
                 text: attachment.title
             }
             Txt {
@@ -307,7 +309,7 @@ Item {
                 role: "bodySmall"
                 elide: Text.ElideRight
                 color: attachment.failed ? Theme.error
-                    : attachment.mine ? Theme.primaryContainerContent : Theme.surfaceContentVariant
+                    : attachment.tinted ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                 opacity: attachment.mine && !attachment.failed ? 0.8 : 1
                 text: attachment.sizeText
             }

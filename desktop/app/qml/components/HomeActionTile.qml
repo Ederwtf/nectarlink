@@ -35,7 +35,7 @@ Rectangle {
                                                    content.implicitHeight + 24)
     height: naturalHeight
     activeFocusOnTab: available
-    radius: Theme.radiusLg
+    radius: Theme.glass ? Theme.radiusMd : Theme.radiusLg
     color: tile.active
         ? Theme.primary
         : (tile.accented && !Theme.graphite
@@ -96,7 +96,7 @@ Rectangle {
                 filled: tile.active
                 color: tile.active
                     ? Theme.primaryContent
-                    : (tile.accented && !Theme.graphite ? Theme.primaryContainerContent : Theme.secondaryContainerContent)
+                    : (tile.accented && !Theme.graphite ? Theme.primaryContainerContent : Theme.glass ? Theme.primary : Theme.secondaryContainerContent)
             }
         }
         Column {

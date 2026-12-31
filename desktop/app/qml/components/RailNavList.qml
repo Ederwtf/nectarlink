@@ -83,10 +83,11 @@ Item {
         filled = true
     }
     readonly property int itemCount: shownPages.length
-    readonly property int fullItemHeight: Theme.fluent ? 52 : 54
-    readonly property int compactItemHeight: Theme.fluent ? 46 : 48
-    // Icons without their names, for a short window.
-    readonly property int iconItemHeight: 40
+    readonly property int fullItemHeight: Theme.sideBar ? 36 : Theme.fluent ? 52 : 54
+    readonly property int compactItemHeight: Theme.sideBar ? 32 : Theme.fluent ? 46 : 48
+    // Icons without their names, for a short window. Glass's side bar has the
+    // names in it too.
+    readonly property int iconItemHeight: Theme.sideBar ? 30 : 40
     property bool iconOnly: false
     readonly property int itemHeight: iconOnly ? iconItemHeight : compact ? compactItemHeight : fullItemHeight
     readonly property int pitch: itemHeight + spacing
@@ -382,7 +383,7 @@ Item {
         id: dropIndicator
         objectName: "navDropIndicator"
         anchors.horizontalCenter: parent.horizontalCenter
-        width: 78
+        width: Theme.sideBar ? parent.width - 20 : 78
         height: list.itemHeight
         y: dropPlace.value
         MotionSpring {
@@ -440,7 +441,7 @@ Item {
             width: chosen.markAt.width,
             height: chosen.markAt.height
         } : null
-        radius: Theme.fluent ? 1.5 : Theme.pill(chosen ? chosen.markAt.height : 32)
+        radius: Theme.fluent ? 1.5 : Theme.sideBar ? Theme.radiusMd : Theme.pill(chosen ? chosen.markAt.height : 32)
         color: Theme.railMark
     }
 

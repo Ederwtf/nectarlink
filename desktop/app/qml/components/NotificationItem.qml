@@ -115,6 +115,16 @@ Item {
             out()
     }
 
+    // Glass: a hairline over it, as between the rows of any group (ListRow).
+    property bool lined: false
+    Loader {
+        active: item.lined && Theme.glass
+        x: 44
+        y: -2
+        width: item.width - x
+        height: 1
+        sourceComponent: Divider {}
+    }
     implicitHeight: content.implicitHeight + 24
     height: implicitHeight
     activeFocusOnTab: true

@@ -117,7 +117,7 @@ Rectangle {
             text: chip.text
             role: "label"
             color: Theme.graphite ? (chip.selected ? Theme.surface : Theme.surfaceContent)
-                                  : (chip.selected ? Theme.primaryContainerContent : Theme.surfaceContent)
+                                  : (chip.selected && !(Theme.glass && chip.plates) ? Theme.primaryContainerContent : Theme.surfaceContent)
             // With the fill, or the mark, that goes under it.
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         }

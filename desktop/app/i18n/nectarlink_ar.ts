@@ -24019,6 +24019,11 @@ What it needs
         <translation>المحيط</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="585"/>
+        <source>Blue</source>
+        <translation>أزرق</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="586"/>
         <source>Black</source>
         <translation>أسود</translation>

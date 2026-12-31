@@ -67,7 +67,8 @@ Item {
             // Below it, Appearance has rows of one theme only.
             const end = data.last ? before["title " + data.last][0] : Infinity
             let compared = 0
-            for (const theme of ["graphite", "hive", "glass"]) {
+            // Fluent and Glass have a frame and row heights of their own.
+            for (const theme of ["graphite", "hive"]) {
                 Preferences.theme = theme
                 wait(100)
                 const now = places(page)

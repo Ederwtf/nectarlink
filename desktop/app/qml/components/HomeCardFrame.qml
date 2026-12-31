@@ -266,7 +266,7 @@ FocusScope {
         width: parent.width
         implicitHeight: column.implicitHeight + frame.padding * 2
         height: edge.value
-        radius: frame.hero ? Theme.radiusXl : Theme.radiusLg
+        radius: frame.hero && !Theme.glass ? Theme.radiusXl : Theme.radiusLg
         color: frame.hero ? Theme.heroColor : Theme.homeCardColor
         border.width: frame.hero
             ? (Theme.graphite || Theme.coolBlack || Theme.hiveAmoled ? 1 : 0)

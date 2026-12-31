@@ -179,12 +179,17 @@ fn validate(tokens: &Value) -> Result<()> {
         }
     }
     // Glass: every seed's accent over every one of its surfaces.
-    for (variant, mode) in [("light", "light"), ("dark", "dark"), ("black", "dark")] {
-        let neutrals = themes
-            .pointer(&format!("/glass/variants/{variant}"))
-            .with_context(|| format!("missing glass.{variant}"))?;
+    for (path, mode) in [
+        ("variants/light", "light"),
+        ("variants/dark", "dark"),
+        ("variants/black", "dark"),
+        ("desktop/light", "light"),
+        ("desktop/dark", "dark"),
+    ] {
+        let neutrals =
+            themes.pointer(&format!("/glass/{path}")).with_context(|| format!("missing glass.{path}"))?;
         for (seed, def) in seeds {
-            let name = format!("glass.{variant} with {seed}");
+            let name = format!("glass.{path} with {seed}");
             let palette = with_neutrals(&def[mode], neutrals, &name)?;
             check_palette(Some(&palette), &name)?;
             check_contrast(Some(&palette), status.get(mode), &name)?;
@@ -540,11 +545,14 @@ mod tests {
     #[test]
     fn glass_is_checked_with_every_accent() {
         let source = fs::read_to_string(repo_root().join(TOKENS)).unwrap();
-        let mut tokens: Value = serde_json::from_str(&source).unwrap();
-        tokens.pointer_mut("/themes/glass/variants/light").unwrap()["surfaceContainerHighest"] =
-            "#9A9AA0".into();
-        let err = validate(&tokens).unwrap_err().to_string();
-        assert!(err.contains("glass.light"), "{err}");
+        let tokens: Value = serde_json::from_str(&source).unwrap();
+        for path in ["variants/light", "desktop/light"] {
+            let mut tokens = tokens.clone();
+            tokens.pointer_mut(&format!("/themes/glass/{path}")).unwrap()["surfaceContainerHighest"] =
+                "#9A9AA0".into();
+            let err = validate(&tokens).unwrap_err().to_string();
+            assert!(err.contains(&format!("glass.{path}")), "{err}");
+        }
     }
 
     #[test]

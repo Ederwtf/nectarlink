@@ -23797,6 +23797,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>海</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="585"/>
+        <source>Blue</source>
+        <translation>ブルー</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="586"/>
         <source>Black</source>
         <translation>黒</translation>

@@ -25,8 +25,8 @@ Item {
     signal focusReleased
 
     readonly property int gap: 2
-    readonly property int fullHeight: 52
-    readonly property int compactHeight: 38
+    readonly property int fullHeight: Theme.sideBar ? 42 : 52
+    readonly property int compactHeight: Theme.sideBar ? 36 : 38
     // Full items with room for a second line of name, all of them alike so
     // the rail keeps its rhythm.
     readonly property int tallHeight: fullHeight + Math.round(nameProbe.lineHeight)
@@ -38,7 +38,7 @@ Item {
     // from all of them, not just the ones that fit, so what fits doesn't
     // depend on itself.
     readonly property bool namesWrap: {
-        if (DeviceList.revision < 0 || nameMetrics.height <= 0)
+        if (Theme.sideBar || DeviceList.revision < 0 || nameMetrics.height <= 0)
             return false
         const room = moreItem.labelWidth
         const upper = nameProbe.font.capitalization === Font.AllUppercase

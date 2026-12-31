@@ -827,6 +827,7 @@ Item {
 
         Item {
             id: albumHeader
+            y: Theme.barInset
             width: parent.width
             height: 56
             Txt {
@@ -939,6 +940,7 @@ Item {
         // Top toolbar: album info OR multi-select actions.
         Item {
             id: toolbar
+            y: Theme.barInset
             width: parent.width
             readonly property bool stackSelection: selectionActions.visible
                 && selectionInfo.implicitWidth + selectionActions.naturalWidth + 36 > width

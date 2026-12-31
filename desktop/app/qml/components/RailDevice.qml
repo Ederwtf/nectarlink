@@ -32,11 +32,13 @@ FocusScope {
     // Lifted while it's dragged.
     property bool lifted: false
 
+    // A row of Glass's side bar: the name beside the icon.
+    readonly property bool wide: Theme.sideBar
     readonly property bool hovered: mouse.containsMouse
     readonly property bool showingDevice: !more || showsDevice
     readonly property bool dim: showingDevice && !online
     // How wide the name can be, 4 px in from each side.
-    readonly property real labelWidth: width - 8
+    readonly property real labelWidth: wide ? width - 56 - (badgeMark.visible ? badgeMark.width + 6 : 0) : width - 8
 
     signal activated
     // A right click, Shift+F10 or the Menu key, at a point in this item.
@@ -48,8 +50,8 @@ FocusScope {
     signal dragFinished(point scenePos)
     signal dragCancelled
 
-    implicitWidth: 84
-    implicitHeight: compact ? 38 : 52 + (twoLines ? label.lineHeight : 0)
+    implicitWidth: wide ? Theme.railWidth - 20 : 84
+    implicitHeight: wide ? (compact ? 36 : 42) : compact ? 38 : 52 + (twoLines ? label.lineHeight : 0)
     activeFocusOnTab: true
 
     readonly property string statusLine: online
@@ -119,18 +121,27 @@ FocusScope {
     }
 
     Rectangle {
+        visible: item.wide
+        anchors.fill: parent
+        radius: Theme.radiusMd
+        color: item.selected || item.hovered || item.active || item.lifted ? Theme.railMark : "transparent"
+        opacity: item.selected || item.lifted ? 1 : 0.6
+        Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
+    }
+
+    Rectangle {
         id: circle
         objectName: "railDeviceCircle"
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: item.compact ? (item.height - height) / 2 : 2
-        width: 32; height: 32
+        x: !item.wide ? (parent.width - width) / 2 : item.LayoutMirroring.enabled ? parent.width - width - 6 : 6
+        y: item.wide || item.compact ? (item.height - height) / 2 : 2
+        width: item.wide ? 28 : 32; height: width
         radius: width / 2
         scale: mouse.pressed && !item.lifted ? Theme.pressScale : 1.0
         Lively on scale {}
         // Selected: the rail's indicator, as a page's pill is drawn (Fluent
         // marks it with the accent pill instead).
         readonly property bool indicated: item.selected && !Theme.fluent
-        color: indicated
+        color: item.wide ? Theme.capsuleFill : indicated
             ? (Theme.glass ? Theme.railMark : Theme.indicator)
             : Theme.glass ? Qt.alpha(Theme.glassFill, Theme.glassFill.a * (item.hovered || item.active || item.lifted ? 1.6 : 1))
             : (item.hovered || item.active || item.lifted ? Theme.secondaryContainer : Theme.surfaceContainerHigh)
@@ -160,23 +171,24 @@ FocusScope {
         }
     }
     Badge {
+        id: badgeMark
         objectName: "railDeviceBadge"
-        readonly property real ltrX: circle.x + circle.width - width / 2 - 2
+        readonly property real ltrX: item.wide ? item.width - width - 8 : circle.x + circle.width - width / 2 - 2
         x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
-        y: circle.y - 4
+        y: item.wide ? (item.height - height) / 2 : circle.y - 4
         count: item.badge
     }
     Txt {
         id: label
         objectName: "railDeviceLabel"
-        visible: !item.compact
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: circle.bottom
-        anchors.topMargin: 3
+        visible: item.wide || !item.compact
+        x: !item.wide ? (parent.width - width) / 2 : item.LayoutMirroring.enabled ? parent.width - width - 44 : 44
+        y: item.wide ? Math.round((item.height - height) / 2) : circle.y + circle.height + 3
         width: item.labelWidth
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: item.wide ? Text.AlignLeft : Text.AlignHCenter
         // Two lines at most, then cut short; the whole name is in the
         // tooltip and the accessible name.
+        size: item.wide ? 13 : spec.size
         wrapMode: item.twoLines ? Text.Wrap : Text.NoWrap
         maximumLineCount: item.twoLines ? 2 : 1
         elide: Text.ElideRight
@@ -191,9 +203,9 @@ FocusScope {
     }
     // The focus ring, around the circle as around a page's pill.
     Rectangle {
-        anchors.fill: Theme.fluent ? item : circle
-        anchors.margins: Theme.fluent ? 0 : -3
-        radius: Theme.fluent ? 6 : circle.radius + 3
+        anchors.fill: Theme.fluent || item.wide ? item : circle
+        anchors.margins: Theme.fluent || item.wide ? 0 : -3
+        radius: Theme.fluent ? 6 : item.wide ? Theme.radiusMd : circle.radius + 3
         color: "transparent"
         border.width: 2
         border.color: Theme.primary

@@ -180,6 +180,7 @@ const QML: &[&str] = &[
     "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
     "qml/components/BatteryMark.qml",
+    "qml/components/TitleBand.qml",
     "qml/components/Toast.qml",
     "qml/components/Toggle.qml",
     "qml/components/MotionSpring.qml",

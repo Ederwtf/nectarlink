@@ -92,7 +92,7 @@ Item {
             } : null
             radius: Theme.fluent ? 1.5 : Theme.radiusMd
             color: Theme.graphite ? Theme.surfaceContent
-                : (Theme.fluent ? Theme.primary : Theme.pageFill(Theme.secondaryContainer))
+                : (Theme.fluent ? Theme.primary : Theme.glass ? Theme.railMark : Theme.pageFill(Theme.secondaryContainer))
         }
 
         Column {
@@ -154,7 +154,7 @@ Item {
                                 : Theme.surfaceContent
                             width: railGroup.width
                             // Long translations wrap to two lines.
-                            height: Math.max(36, navLabel.implicitHeight + 16)
+                            height: Math.max(Theme.glass ? 32 : 36, navLabel.implicitHeight + (Theme.glass ? 12 : 16))
                             radius: Theme.radiusMd
                             activeFocusOnTab: true
                             // Tab moved here: the list scrolls to it.
@@ -189,7 +189,7 @@ Item {
                                 width: 18; height: 18
                                 glyphSize: Theme.iconSm
                                 source: navItem.modelData.icon
-                                color: navItem.fg
+                                color: Theme.glass ? Theme.primary : navItem.fg
                             }
                             Txt {
                                 id: navLabel

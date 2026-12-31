@@ -70,6 +70,7 @@ internal fun normalizeArgbSeed(argb: Int): UInt = (argb.toUInt() or 0xFF00_0000u
 
 private val PRESET_SEEDS = mapOf(
     "black" to 0xFF18_181Cu,
+    "blue" to 0xFF0B_5FC4u,
     "honey" to 0xFFB7_791Fu,
     "lavender" to 0xFF7E_6AA8u,
     "ocean" to 0xFF3D_7DA8u,
@@ -93,7 +94,7 @@ private fun parseSecureOverlaySeed(context: Context): UInt? = runCatching {
 
 /**
  * Reads the phone's active theme seed color (`0xFFRRGGBB` ARGB):
- * 1. If the user selected "Media artwork color" or a preset seed ("honey",
+ * 1. If the user selected "Media artwork color" or a preset seed ("blue", "honey",
  *    "lavender", "ocean", "sage") in the NectarLink Android app's Appearance
  *    settings, uses that seed so "My phone's colors" on the PC matches the
  *    phone app's chosen theme.

@@ -284,8 +284,12 @@ Item {
         }
 
         function test_no_button_drags_the_window() {
-            for (const button of root.find(bar, "topBarActions").children)
+            for (const button of root.find(bar, "topBarActions").children) {
+                // The room between Glass's two capsules isn't a button.
+                if (button.label === undefined)
+                    continue
                 verify(fake.holes.indexOf(button) >= 0, button.label)
+            }
             verify(fake.holes.indexOf(root.find(bar, "backToHome")) >= 0)
         }
 

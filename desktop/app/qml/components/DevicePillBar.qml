@@ -23,7 +23,8 @@ Item {
     // under `source`, whose pick comes back through pick().
     signal moreRequested(Item source, var entries, bool fromKeyboard)
 
-    readonly property int gap: 7
+    // Glass: one capsule for all of them, and a mark in it on the one shown.
+    readonly property int gap: Theme.glass ? 2 : 7
     // A chip's width once not all of them fit, and the least the selected one is worth showing at.
     readonly property int longest: 180
     readonly property int shortest: 72
@@ -129,8 +130,21 @@ Item {
     // The title bar drags the window everywhere else.
     CaptionHole { target: bar }
 
+    Rectangle {
+        objectName: "deviceBarCapsule"
+        visible: Theme.glass
+        anchors.fill: parent
+        anchors.margins: -4
+        radius: height / 2
+        color: Theme.capsuleFill
+        border.width: 1
+        border.color: Theme.capsuleEdge
+    }
     // The chips' own fills, under the marker.
-    Item { id: under }
+    Item {
+        id: under
+        visible: !Theme.glass
+    }
     Marker {
         id: mark
         objectName: "deviceBarMarker"
@@ -147,7 +161,7 @@ Item {
         at: chosen ? { key: chosen === allChip ? "" : chosen.deviceId, x: chosen.x, y: chosen.y,
                        width: chosen.width, height: chosen.height } : null
         radius: allChip.radius
-        color: allChip.selectedFill
+        color: Theme.glass ? Theme.railMark : allChip.selectedFill
         border.width: Theme.glass ? 0 : 1
         border.color: allChip.selectedEdge
     }

@@ -17,6 +17,9 @@ FocusScope {
     property bool badgeUrgent: false
     // Something of it goes on in the background: a small dot on the icon.
     property bool busy: false
+    // A row of Glass's side bar: the name beside the icon, and the count at
+    // the end. It keeps the name in the shortest window.
+    readonly property bool wide: Theme.sideBar
     // Tighter height for short windows so the rail stays clear of the pair button.
     property bool compact: false
     // Shorter still: the icon alone, its name in a tip.
@@ -51,8 +54,8 @@ FocusScope {
     signal dragFinished(point scenePos)
     signal dragCancelled
 
-    implicitWidth: 84
-    implicitHeight: iconOnly ? 40 : compact ? (Theme.fluent ? 46 : 48) : (Theme.fluent ? 52 : 54)
+    implicitWidth: wide ? Theme.railWidth - 20 : 84
+    implicitHeight: wide ? (iconOnly ? 30 : compact ? 32 : 36) : iconOnly ? 40 : compact ? (Theme.fluent ? 46 : 48) : (Theme.fluent ? 52 : 54)
     activeFocusOnTab: true
 
     Accessible.role: Accessible.PageTab
@@ -128,10 +131,11 @@ FocusScope {
 
     Rectangle {
         id: pill
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: item.iconOnly ? (item.height - height) / 2 : item.compact ? (Theme.fluent ? 3 : 1) : (Theme.fluent ? 6 : 2)
-        width: 52; height: item.iconOnly ? (Theme.fluent ? 24 : 32) : item.compact ? (Theme.fluent ? 24 : 28) : (Theme.fluent ? 24 : 32)
-        radius: Theme.pill(height)
+        x: (parent.width - width) / 2
+        y: item.wide ? 0 : item.iconOnly ? (item.height - height) / 2 : item.compact ? (Theme.fluent ? 3 : 1) : (Theme.fluent ? 6 : 2)
+        width: item.wide ? item.width : 52
+        height: item.wide ? item.height : item.iconOnly ? (Theme.fluent ? 24 : 32) : item.compact ? (Theme.fluent ? 24 : 28) : (Theme.fluent ? 24 : 32)
+        radius: item.wide ? Theme.radiusMd : Theme.pill(height)
         color: "transparent"
         scale: item.lifted ? 1.04 : (mouse.pressed ? Theme.pressScale : 1.0)
         Lively on scale {}
@@ -141,7 +145,7 @@ FocusScope {
             anchors.centerIn: parent
             height: parent.height
             readonly property bool chosen: item.selected && !item.marked
-            width: chosen ? parent.width : (item.activeHover || item.menuActive ? 42 : 24)
+            width: chosen || item.wide ? parent.width : (item.activeHover || item.menuActive ? 42 : 24)
             radius: parent.radius
             visible: !Theme.fluent
             color: chosen
@@ -166,12 +170,14 @@ FocusScope {
         Icon {
             id: navIcon
             objectName: "navIcon"
-            anchors.centerIn: parent
-            size: Theme.iconLg
+            x: item.wide ? (item.LayoutMirroring.enabled ? parent.width - width - 10 : 10) : (parent.width - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            size: item.wide ? Theme.iconMd : Theme.iconLg
             name: item.iconPath
             filled: item.selected
-            // Glass: neutral on the bar, and the accent for the page that's shown.
-            color: Theme.fluent || Theme.glass
+            // Glass: neutral on the bar, and the accent for the page that's
+            // shown; beside a name, all of them have the accent.
+            color: item.wide ? Theme.primary : Theme.fluent || Theme.glass
                 ? (item.selected ? Theme.primary : Theme.surfaceContent)
                 : (item.selected ? Theme.indicatorContent : (item.activeHover ? Theme.surfaceContent : Theme.surfaceContentVariant))
             // A stroke drawing grows a little when selected or hovered, as
@@ -190,33 +196,34 @@ FocusScope {
         }
     }
     Badge {
+        id: navBadge
         objectName: "navBadge"
         // On the icon's top right corner (top left when mirrored).
-        readonly property real ltrX: pill.x + pill.width / 2 + 6
+        readonly property real ltrX: item.wide ? item.width - width - 8 : pill.x + pill.width / 2 + 6
         x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
-        y: pill.y - (Theme.fluent ? 2 : 1)
+        y: item.wide ? (item.height - height) / 2 : pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
         urgent: item.badgeUrgent
     }
     Rectangle {
         objectName: "navBusy"
         visible: item.busy && item.badge === 0
-        readonly property real ltrX: pill.x + pill.width / 2 + 7
+        readonly property real ltrX: item.wide ? item.width - width - 12 : pill.x + pill.width / 2 + 7
         x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
-        y: pill.y + (Theme.fluent ? 0 : 3)
+        y: item.wide ? (item.height - height) / 2 : pill.y + (Theme.fluent ? 0 : 3)
         width: 8
         height: 8
         radius: 4
         color: Theme.graphite ? Theme.surfaceContent : Theme.primary
     }
     Txt {
+        id: navLabel
         objectName: "navLabel"
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: pill.bottom
-        anchors.topMargin: item.compact ? 2 : 4
-        visible: !item.iconOnly
-        width: item.width - 8
-        horizontalAlignment: Text.AlignHCenter
+        x: item.wide ? (item.LayoutMirroring.enabled ? navBadge.width + 16 : 40) : (parent.width - width) / 2
+        y: item.wide ? Math.round((item.height - height) / 2) : pill.y + pill.height + (item.compact ? 2 : 4)
+        visible: item.wide || !item.iconOnly
+        width: item.wide ? item.width - 48 - (navBadge.visible ? navBadge.width + 8 : 0) : item.width - 8
+        horizontalAlignment: item.wide ? Text.AlignLeft : Text.AlignHCenter
         elide: Text.ElideRight
         // With larger text a long name gets a little smaller before it's cut.
         fontSizeMode: Text.HorizontalFit
@@ -224,7 +231,7 @@ FocusScope {
         text: item.text
         role: "caption"
         // Small enough for "Notifications" in one line, in every theme.
-        size: Theme.graphite ? 11 : Math.round(spec.size)
+        size: item.wide ? 13 : Theme.graphite ? 11 : Math.round(spec.size)
         weight: Theme.graphite || Theme.fluent ? 400 : (item.selected ? 600 : 500)
         // Full strength on Glass too: over a see-through rail the softer colour
         // turned faint, small CJK labels most of all (#733).

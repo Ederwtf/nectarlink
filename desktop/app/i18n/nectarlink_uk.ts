@@ -23873,6 +23873,11 @@ What it needs
         <translation>Океан</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="585"/>
+        <source>Blue</source>
+        <translation>Синій</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="586"/>
         <source>Black</source>
         <translation>Чорний</translation>

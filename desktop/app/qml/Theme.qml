@@ -182,7 +182,8 @@ QtObject {
                 : (glass
                     // The accent is the seed's, the surfaces are Glass's own.
                     ? Object.assign({}, seedColors[dark ? "dark" : "light"],
-                                    Tokens.data.themes.glass.variants[amoled ? "black" : dark ? "dark" : "light"])
+                                    amoled ? Tokens.data.themes.glass.variants.black
+                                        : Tokens.data.themes.glass.desktop[dark ? "dark" : "light"])
                     : seedColors[dark ? "dark" : "light"])))
     // By the palette itself, which may be the last theme's for a moment.
     readonly property var status: palette.warning ? palette : Tokens.data.themes.bloom.status[dark ? "dark" : "light"]
@@ -234,12 +235,13 @@ QtObject {
 
     // Menus sit above content, and are opaque: photos and the desktop
     // wallpaper never bleed through the text.
-    readonly property color menuSurface: glass && !dark ? surfaceContainer : surfaceContainerHigh
+    readonly property color menuSurface: glass && !dark ? surface : surfaceContainerHigh
 
     // ---- Glass (tokens.json "themes.glass") ----
-    // Two layers. The content, cards and rows and fields, is opaque. What
-    // floats over it is glass: the side bar and the title bar, which the
-    // window's backdrop shows through, sheets, menus and notices.
+    // Two layers. The content, cards and rows and fields, is opaque and runs
+    // up to the window's top. What floats over it is glass: the side bar, which
+    // the window's backdrop shows through, the title bar, which the page scrolls
+    // under (TitleBand), sheets, menus and notices.
     readonly property var material: Tokens.data.themes.glass.material
     // The side bar's and the title bar's own color, a step from the page's.
     readonly property color chromeColor: dark ? surfaceContainer : surfaceContainerHigh
@@ -248,7 +250,14 @@ QtObject {
     readonly property real chromeOpacity: material.bar[dark ? "dark" : "light"]
     // A sheet's, a step from the fields and rows in it. Opaque, as a menu's:
     // nothing blurs what's behind them, and its text would show through.
-    readonly property color paneColor: surfaceContainer
+    readonly property color paneColor: dark ? surfaceContainer : surface
+    // The title bar over the page: the page's own color, over a blur of what
+    // has scrolled there. Solid where nothing can be blurred.
+    readonly property bool bandBlurs: glass && pictures && !Appearance.powerSaver && !Appearance.remoteSession
+    readonly property color bandColor: Qt.alpha(surface, bandBlurs ? material.band[dark ? "dark" : "light"] : 1)
+    // A group of buttons on it, and the line round that.
+    readonly property color capsuleFill: dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.72)
+    readonly property color capsuleEdge: dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
     // The two lines round a pane of glass (GlassRim): its lit edge, and what
     // sets that off from a light page.
     readonly property color glassEdge: Qt.rgba(1, 1, 1, material.edge[dark ? "dark" : "light"])
@@ -284,6 +293,9 @@ QtObject {
     // came in, a row under the pointer) is drawn in: `fill` where that stands
     // out, and the cards' tone on Bloom's deeper light page and in Glass.
     function pageFill(fill) { return bloomLight ? surface : glass ? surfaceContainer : fill }
+    // A bubble I sent: the accent itself in Glass.
+    readonly property color sentBubble: glass ? primary : primaryContainer
+    readonly property color sentBubbleContent: glass ? primaryContent : primaryContainerContent
     // Hive: a faint honey edge, like wax around a cell.
     readonly property color cardBorder: fluent
         ? (dark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.059))
@@ -299,7 +311,8 @@ QtObject {
                                                 hiveAmoled ? 0.12 : (dark ? 0.14 : 0.20)))
         : graphite ? "transparent"
         : (glass
-            ? surfaceContainerHigh
+            // White on the grey card, or a step lighter than the dark one.
+            ? (dark ? surfaceContainerHigh : surface)
             : (bloomLight ? secondaryContainer
                 : amoled
                 ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.10))
@@ -338,9 +351,10 @@ QtObject {
                 ))
     readonly property color indicator: graphite ? surfaceContent
         : (hive ? primaryContainer : (fluent ? subtleFillSecondary : secondaryContainer))
-    // The side bar's mark on the page that's shown.
+    // The side bar's mark on the page that's shown. Glass: neutral, and the
+    // icon has the accent.
     readonly property color railMark: glass
-        ? Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.20 : 0.12)
+        ? Qt.rgba(surfaceContent.r, surfaceContent.g, surfaceContent.b, dark ? 0.13 : 0.09)
         : (fluent ? primary : indicator)
     readonly property color indicatorContent: graphite ? surface
         : (hive ? primaryContainerContent : (fluent ? surfaceContent : secondaryContainerContent))
@@ -374,7 +388,7 @@ QtObject {
     readonly property var shape: graphite ? Tokens.data.themes.graphite.shape
         : (hive ? Tokens.data.themes.hive.shape
             : (fluent ? Tokens.data.themes.fluent.shape
-                : (glass ? Tokens.data.themes.glass.shape : Tokens.data.themes.bloom.shape)))
+                : (glass ? Tokens.data.themes.glass.desktopShape : Tokens.data.themes.bloom.shape)))
     readonly property int radiusXs: shape.xs
     readonly property int radiusSm: shape.sm
     readonly property int radiusMd: shape.md
@@ -519,11 +533,19 @@ QtObject {
 
     // ---- Layout and spacing ----
     readonly property var layout: Tokens.data.layout.desktop
-    readonly property int railWidth: layout.railWidth
-    readonly property int topBarHeight: layout.topBarHeight
+    // Glass: the side bar has names beside its icons, as a Mac's. The main
+    // window says when it's wide enough for that.
+    property bool roomForSideBar: false
+    readonly property bool sideBar: glass && roomForSideBar
+    readonly property int railWidth: sideBar ? layout.glass.sideBarWidth : layout.railWidth
+    readonly property int topBarHeight: glass ? layout.glass.topBarHeight : layout.topBarHeight
     readonly property int contentPadding: layout.contentPadding
-    // From the top bar to a page's first card.
-    readonly property int pageTop: layout.pageTop
+    // Glass: pages start at the window's top and scroll under the title bar.
+    readonly property bool barFloats: glass
+    // From a page's top to its first card.
+    // How far down a page's own bars start: Glass's title bar is over the page.
+    readonly property int barInset: barFloats ? topBarHeight : 0
+    readonly property int pageTop: layout.pageTop + barInset
     readonly property int gutter: layout.gutter
     function space(step) { return Tokens.data.spacing.scale[step] }
 

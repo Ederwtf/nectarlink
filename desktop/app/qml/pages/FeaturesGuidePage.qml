@@ -723,9 +723,9 @@ Item {
                 height: 40
                 implicitWidth: 640
                 implicitHeight: 40
-                radius: Theme.radiusMd
+                radius: Theme.glass ? height / 2 : Theme.radiusMd
                 color: Theme.pageFill(Theme.surfaceContainerLow)
-                border.width: searchInput.activeFocus ? 2 : 1
+                border.width: searchInput.activeFocus ? 2 : Theme.glass ? 0 : 1
                 border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
                 RowLayout {
@@ -772,7 +772,7 @@ Item {
                     at: chip ? { key: guide.selectedArea, x: chip.x, y: chip.y, width: chip.width, height: chip.height } : null
                     radius: 15
                     color: Theme.secondaryContainer
-                    border.width: 1
+                    border.width: Theme.glass ? 0 : 1
                     border.color: Theme.primary
                 }
                 Flow {
@@ -794,7 +794,7 @@ Item {
                             implicitHeight: 30
                             radius: 15
                             color: selected ? "transparent" : Theme.pageFill(Theme.surfaceContainerLow)
-                            border.width: selected ? 0 : 1
+                            border.width: selected || Theme.glass ? 0 : 1
                             border.color: Theme.outlineVariant
 
                             Accessible.name: qsTr("Filter by %1").arg(modelData.label)
@@ -925,7 +925,7 @@ Item {
                                 objectName: "showMeButton:" + modelData.id
                                 implicitWidth: showLabel.implicitWidth + 24
                                 implicitHeight: 30
-                                radius: Theme.radiusSm
+                                radius: Theme.glass ? 15 : Theme.radiusSm
                                 color: showBtn.hovered
                                     ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18)
                                     : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10)

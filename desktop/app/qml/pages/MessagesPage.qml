@@ -952,6 +952,7 @@ Item {
 
         Item {
             id: listHeader
+            y: Theme.barInset
             width: parent.width
             height: 56
             Item {
@@ -1455,6 +1456,7 @@ Item {
 
         MessagesChatHeader {
             id: chatHeader
+            y: Theme.barInset
             page: page
             msgSel: msgSel
             composer: composer

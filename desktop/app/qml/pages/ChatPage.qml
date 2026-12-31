@@ -287,9 +287,9 @@ Item {
             spacing: 6
             cacheBuffer: 960
             // A short chat sits at the bottom, by the box.
-            topMargin: 16
+            topMargin: Theme.barInset + 16
             function sitAtBottom() {
-                topMargin = Math.max(16, height - contentHeight - bottomMargin)
+                topMargin = Math.max(Theme.barInset + 16, height - contentHeight - bottomMargin)
             }
             bottomMargin: 8
             boundsBehavior: Flickable.StopAtBounds

@@ -60,6 +60,11 @@ QtObject {
       "layout": {
         "desktop": {
           "contentPadding": 22,
+          "glass": {
+            "sideBarFrom": 1000,
+            "sideBarWidth": 216,
+            "topBarHeight": 52
+          },
           "gutter": 16,
           "minWindow": [
             880,
@@ -201,6 +206,43 @@ QtObject {
                 "surfaceContainerLow": "#F4F4F7"
               },
               "seed": "#18181C"
+            },
+            "blue": {
+              "dark": {
+                "onPrimary": "#00295C",
+                "onPrimaryContainer": "#D6E5FF",
+                "onSecondaryContainer": "#DCE3F3",
+                "onSurface": "#E1E2EA",
+                "onSurfaceVariant": "#C3C7D1",
+                "outline": "#8D919B",
+                "outlineVariant": "#43474F",
+                "primary": "#8DBDFF",
+                "primaryContainer": "#0C468F",
+                "secondaryContainer": "#3C4658",
+                "surface": "#11141A",
+                "surfaceContainer": "#1D2026",
+                "surfaceContainerHigh": "#272A31",
+                "surfaceContainerHighest": "#32353C",
+                "surfaceContainerLow": "#0C0F14"
+              },
+              "light": {
+                "onPrimary": "#FFFFFF",
+                "onPrimaryContainer": "#001B3F",
+                "onSecondaryContainer": "#131C2B",
+                "onSurface": "#191C22",
+                "onSurfaceVariant": "#43474F",
+                "outline": "#737780",
+                "outlineVariant": "#C3C7D1",
+                "primary": "#0B5FC4",
+                "primaryContainer": "#D6E5FF",
+                "secondaryContainer": "#DCE3F3",
+                "surface": "#F9F9FF",
+                "surfaceContainer": "#EDEFF6",
+                "surfaceContainerHigh": "#E7E9F1",
+                "surfaceContainerHighest": "#E1E3EB",
+                "surfaceContainerLow": "#F3F4FB"
+              },
+              "seed": "#0A6CDE"
             },
             "honey": {
               "dark": {
@@ -451,6 +493,42 @@ QtObject {
         },
         "glass": {
           "description": "The default. Content is opaque and calm: white or dark cells on a neutral page. Only what floats over it is glass: the navigation, the title bar, sheets, menus and notices. Its accent is the Bloom color picked (preset, wallpaper, artwork or phone); its surfaces never take it.",
+          "desktop": {
+            "dark": {
+              "onSecondaryContainer": "#F4F4F7",
+              "onSurface": "#F4F4F7",
+              "onSurfaceVariant": "#B6B6BE",
+              "outline": "#8E8E95",
+              "outlineVariant": "#3C3C42",
+              "secondaryContainer": "#3A3A40",
+              "surface": "#1E1E21",
+              "surfaceContainer": "#29292D",
+              "surfaceContainerHigh": "#37373C",
+              "surfaceContainerHighest": "#434349",
+              "surfaceContainerLow": "#1E1E21"
+            },
+            "light": {
+              "onSecondaryContainer": "#1D1D1F",
+              "onSurface": "#1D1D1F",
+              "onSurfaceVariant": "#5C5C63",
+              "outline": "#82828A",
+              "outlineVariant": "#E2E2E7",
+              "secondaryContainer": "#E8E8EC",
+              "surface": "#FFFFFF",
+              "surfaceContainer": "#F5F5F7",
+              "surfaceContainerHigh": "#E8E8EC",
+              "surfaceContainerHighest": "#DEDEE3",
+              "surfaceContainerLow": "#FFFFFF"
+            }
+          },
+          "desktopShape": {
+            "full": 999,
+            "lg": 14,
+            "md": 10,
+            "sm": 8,
+            "xl": 22,
+            "xs": 6
+          },
           "dynamicColor": true,
           "fonts": {
             "display": "Figtree",
@@ -465,6 +543,10 @@ QtObject {
             "weight": 600
           },
           "material": {
+            "band": {
+              "dark": 0.74,
+              "light": 0.78
+            },
             "bar": {
               "dark": 0.7,
               "light": 0.72

@@ -608,6 +608,7 @@ Item {
             width: ListView.view ? ListView.view.width - 16 : 0
             clock: feedClock.minutes
             showDeviceName: DeviceList.count > 1
+            lined: index > 0
             listNavigation: true
             canOpenApp: page.canOpenAppFor(deviceId, app)
             onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)

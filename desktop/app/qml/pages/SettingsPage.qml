@@ -584,6 +584,7 @@ Item {
         case "sage": return qsTr("Sage")
         case "lavender": return qsTr("Lavender")
         case "ocean": return qsTr("Ocean")
+        case "blue": return qsTr("Blue")
         case "black": return qsTr("Black")
         default: return seed
         }

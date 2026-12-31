@@ -334,6 +334,7 @@ internal fun bloomSeedLabel(seed: String?) = when (seed) {
     "black" -> R.string.settings_seed_black
     "lavender" -> R.string.settings_seed_lavender
     "ocean" -> R.string.settings_seed_ocean
+    "blue" -> R.string.settings_seed_blue
     "sage" -> R.string.settings_seed_sage
     else -> R.string.settings_seed_honey
 }

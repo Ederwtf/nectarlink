@@ -36,9 +36,10 @@ Item {
     // never from the ones they were given, so no step waits for another.
     readonly property real titleStart: backToHome.visible ? Theme.contentPadding + backToHome.width : Theme.contentPadding
     readonly property real titleWidth: Math.ceil(pageTitle.implicitWidth)
-    readonly property int endMargin: 6
+    readonly property int devicesGap: Theme.glass ? 16 : 12
+    readonly property int endMargin: Theme.glass ? 12 : 6
     readonly property bool tight: titleStart + titleWidth
-        + (showDevices ? 12 + devices.naturalWidth : 0)
+        + (showDevices ? devicesGap + devices.naturalWidth : 0)
         + (sharingPill.shown ? 16 + sharingPill.fullWidth : 0)
         + 16 + actions.wideWidth + endMargin > width
     // Long words, larger text and the sharing pill in the smallest window:
@@ -128,7 +129,7 @@ Item {
         anchors.left: backToHome.visible ? backToHome.right : parent.left
         anchors.leftMargin: backToHome.visible ? 6 : Theme.contentPadding
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, Math.min(bar.titleWidth, bar.middle - (bar.showDevices ? 12 + devices.width : 0)))
+        width: Math.max(0, Math.min(bar.titleWidth, bar.middle - (bar.showDevices ? bar.devicesGap + devices.width : 0)))
         height: pageTitle.height
         transform: Translate { y: titleTurn.value }
     }
@@ -160,7 +161,7 @@ Item {
     DevicePillBar {
         id: devices
         anchors.left: titleBox.right
-        anchors.leftMargin: 12
+        anchors.leftMargin: bar.devicesGap
         transform: Translate { x: devicesTurn.value }
         layer.enabled: devicesTurn.running && !activeFocus
         layer.smooth: true
@@ -175,7 +176,7 @@ Item {
         }
         anchors.verticalCenter: parent.verticalCenter
         visible: bar.showDevices
-        room: Math.max(leastWidth, bar.middle - bar.titleWidth - 12)
+        room: Math.max(leastWidth, bar.middle - bar.titleWidth - bar.devicesGap)
         width: implicitWidth
         height: implicitHeight
         current: bar.currentDevice
@@ -193,7 +194,7 @@ Item {
         objectName: "sharingPill"
         readonly property bool shown: Prompts.pcMirrorActive
         readonly property bool rtl: LayoutMirroring.enabled
-        readonly property real titleEnd: bar.titleStart + pageTitle.width + (bar.showDevices ? 12 + devices.width : 0)
+        readonly property real titleEnd: bar.titleStart + pageTitle.width + (bar.showDevices ? bar.devicesGap + devices.width : 0)
         readonly property real room: bar.actionsStart - titleEnd - 32
         readonly property real offset: Math.max(titleEnd + 16,
             Math.min((parent.width - width) / 2, bar.actionsStart - width - 16))
@@ -291,6 +292,24 @@ Item {
                 : qsTranslate("MainWindow", "Stop sharing this PC's screen")
             onClicked: Prompts.stopPcMirror()
             Component.onCompleted: window.addCaptionHole(stopSharing)
+        }
+    }
+    // Glass: Commands in a capsule, and the other buttons in one together.
+    Repeater {
+        model: Theme.glass ? 2 : 0
+        delegate: Rectangle {
+            required property int index
+            readonly property real from: index === 0 ? actions.commandsButton.x : actions.groupFrom
+            readonly property real to: index === 0 ? actions.commandsButton.x + actions.commandsButton.width : actions.groupTo
+            objectName: "topBarCapsule_" + index
+            x: actions.x + from - 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, to - from + 4)
+            height: 36
+            radius: height / 2
+            color: Theme.capsuleFill
+            border.width: 1
+            border.color: Theme.capsuleEdge
         }
     }
     MainTopBarActions {

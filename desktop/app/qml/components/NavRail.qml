@@ -75,10 +75,10 @@ Rectangle {
 
     Rectangle {
         id: mark
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: !Theme.sideBar ? (parent.width - width) / 2 : LayoutMirroring.enabled ? parent.width - width - 16 : 16
         // Centered on the top bar, level with the page title and the window buttons.
         y: (Theme.topBarHeight - height) / 2
-        width: 32; height: 32
+        width: Theme.sideBar ? 28 : 32; height: width
         radius: Theme.radiusSm
         color: Theme.graphite ? Theme.surfaceContent : Theme.primary
         PathIcon {
@@ -88,6 +88,28 @@ Rectangle {
             largePath: Icons.markLarge
             color: Theme.graphite ? Theme.surface : Theme.primaryContent
         }
+    }
+
+    Txt {
+        objectName: "railName"
+        visible: Theme.sideBar
+        anchors.left: mark.right
+        anchors.leftMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.verticalCenter: mark.verticalCenter
+        text: "NectarLink"
+        verbatim: true
+        role: "title"
+        size: 15
+        weight: 650
+    }
+    // Where the side bar ends and the page begins.
+    Divider {
+        visible: Theme.glass
+        anchors.right: parent.right
+        width: 1
+        height: parent.height
     }
 
     Flickable {
@@ -130,6 +152,8 @@ Rectangle {
             // short one (#912), then compact items before navFlick scrolls so
             // the device entry below never disappears.
             readonly property int gaps: Math.max(1, itemCount - 1)
+            // Rows with their names beside the icons stand close together.
+            readonly property int loosest: Theme.sideBar ? 2 : 8
             readonly property bool compactItems: rail.pagesRoom < totalCount * fullItemHeight + (totalCount - 1) * 2
             iconOnly: rail.pagesRoom < totalCount * compactItemHeight + (totalCount - 1) * 2
             settingsPinned: rail.settingsPinned
@@ -147,12 +171,12 @@ Rectangle {
                     for (const named of [deviceStack.tallNeed, deviceStack.fullNeed]) {
                         const withNames = Math.floor((room - named) / gaps)
                         if (withNames >= 2)
-                            return Math.min(8, withNames)
+                            return Math.min(loosest, withNames)
                     }
-                    return Math.max(2, Math.min(8, Math.floor((room - deviceStack.compactNeed) / gaps)))
+                    return Math.max(2, Math.min(loosest, Math.floor((room - deviceStack.compactNeed) / gaps)))
                 }
                 const room = Math.max(0, rail.navRoom - itemsHeight)
-                return Math.max(2, Math.min(8, Math.floor(room / gaps)))
+                return Math.max(2, Math.min(loosest, Math.floor(room / gaps)))
             }
             currentPage: rail.page
             notificationsBadge: rail.notificationsBadge
@@ -193,12 +217,14 @@ Rectangle {
     FocusScope {
         id: deviceChip
         objectName: "railDeviceChip"
+        // The device shown is connected.
+        property bool online: false
         visible: DeviceList.count > 0 && !deviceStack.active
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: pairButton.top
-        anchors.bottomMargin: 14
-        width: Theme.railWidth - 8
-        height: chipIcon.height + chipName.height + 8
+        anchors.bottomMargin: Theme.sideBar ? 6 : 14
+        width: Theme.sideBar ? Theme.railWidth - 20 : Theme.railWidth - 8
+        height: Theme.sideBar ? 48 : chipIcon.height + chipName.height + 8
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: rail.otherDevicesBadge > 0
@@ -211,15 +237,27 @@ Rectangle {
                 event.accepted = true
             }
         }
+        // Glass's side bar: a row, the name and how it's connected beside the icon.
+        Rectangle {
+            visible: Theme.sideBar
+            anchors.fill: parent
+            radius: Theme.radiusLg
+            color: Qt.alpha(Theme.glassFill, Theme.glassFill.a * (chipIcon.lit ? 1.6 : 1))
+            border.width: Theme.focusVisible(deviceChip) ? 2 : 0
+            border.color: Theme.primary
+            Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
+        }
         Rectangle {
             id: chipIcon
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
+            x: !Theme.sideBar ? (parent.width - width) / 2 : LayoutMirroring.enabled ? parent.width - width - 8 : 8
+            y: Theme.sideBar ? (parent.height - height) / 2 : 0
+            width: Theme.sideBar ? 32 : 40; height: width
             radius: width / 2
             readonly property bool lit: chipMouse.containsMouse || rail.deviceMenuOpen
-            color: Theme.glass ? Qt.alpha(Theme.glassFill, Theme.glassFill.a * (lit ? 1.6 : 1))
+            color: Theme.sideBar ? Theme.capsuleFill
+                : Theme.glass ? Qt.alpha(Theme.glassFill, Theme.glassFill.a * (lit ? 1.6 : 1))
                 : lit ? Theme.secondaryContainer : Theme.surfaceContainerHigh
-            border.width: Theme.focusVisible(deviceChip) ? 2 : Theme.glass ? 0 : 1
+            border.width: Theme.sideBar ? 0 : Theme.focusVisible(deviceChip) ? 2 : Theme.glass ? 0 : 1
             border.color: Theme.focusVisible(deviceChip) ? Theme.primary : Theme.outlineVariant
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
             // The row of the device shown gives its kind and whether it's online.
@@ -231,9 +269,15 @@ Rectangle {
                     required property bool online
                     visible: index === rail.currentDeviceIndex
                     anchors.fill: parent
+                    Binding {
+                        target: deviceChip
+                        property: "online"
+                        when: index === rail.currentDeviceIndex
+                        value: online
+                    }
                     Icon {
                         anchors.centerIn: parent
-                        size: Theme.iconLg
+                        size: Theme.sideBar ? Theme.iconSm : Theme.iconLg
                         name: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
                         color: Theme.surfaceContent
                     }
@@ -249,24 +293,47 @@ Rectangle {
         }
         // What's waiting on the other devices: a reason to click.
         Badge {
-            readonly property real ltrX: chipIcon.x + chipIcon.width - width / 2 - 2
+            id: chipBadge
+            readonly property real ltrX: Theme.sideBar ? parent.width - width - 30 : chipIcon.x + chipIcon.width - width / 2 - 2
             x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
-            y: chipIcon.y - 4
+            y: Theme.sideBar ? (parent.height - height) / 2 : chipIcon.y - 4
             count: rail.otherDevicesBadge
         }
         Txt {
             id: chipName
             objectName: "railDeviceChipLabel"
-            anchors.top: chipIcon.bottom
-            anchors.topMargin: 4
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
+            x: !Theme.sideBar ? 0 : LayoutMirroring.enabled ? parent.width - width - 50 : 50
+            y: Theme.sideBar ? (parent.height - height - chipStatus.height) / 2 : chipIcon.height + 4
+            width: Theme.sideBar ? parent.width - 50 - 28 - (chipBadge.visible ? chipBadge.width + 6 : 0) : parent.width
+            horizontalAlignment: Theme.sideBar ? Text.AlignLeft : Text.AlignHCenter
             text: rail.currentDeviceName
             role: "caption"
+            size: Theme.sideBar ? 13 : spec.size
+            weight: Theme.sideBar ? 600 : spec.weight
             // Full strength on glass, as the pages' labels are (NavItem).
             muted: !Theme.glass
             elide: Text.ElideRight
+        }
+        Txt {
+            id: chipStatus
+            objectName: "railDeviceChipStatus"
+            visible: Theme.sideBar
+            x: chipName.x
+            y: chipName.y + chipName.height
+            width: chipName.width
+            horizontalAlignment: Text.AlignLeft
+            text: deviceChip.online ? qsTranslate("SettingsPage", "Connected") : qsTranslate("SettingsPage", "Not connected")
+            role: "caption"
+            muted: true
+            elide: Text.ElideRight
+        }
+        Icon {
+            visible: Theme.sideBar
+            x: LayoutMirroring.enabled ? 10 : parent.width - width - 10
+            anchors.verticalCenter: parent.verticalCenter
+            size: Theme.iconXs
+            name: Icons.chevronUp
+            color: Theme.surfaceContentVariant
         }
         MouseArea {
             id: chipMouse
@@ -303,12 +370,14 @@ Rectangle {
     IconButton {
         id: pairButton
         objectName: "railPairButton"
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: !Theme.sideBar ? (parent.width - width) / 2 : LayoutMirroring.enabled ? parent.width - width - 10 : 10
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
+        anchors.bottomMargin: Theme.sideBar ? 10 : 18
         iconPath: Icons.plus
         label: qsTranslate("MainWindow", "Pair a new device")
-        tonal: true
+        text: Theme.sideBar ? label : ""
+        width: Theme.sideBar ? Math.min(implicitWidth, parent.width - 20) : implicitWidth
+        tonal: !Theme.sideBar
         onClicked: rail.pairRequested()
     }
 }

@@ -29,9 +29,15 @@ Row {
             sum += button.text.length > 0 ? button.fullWidth : button.implicitWidth
             count++
         }
-        return Math.ceil(sum + spacing * Math.max(0, count - 1))
+        return Math.ceil(sum + spacing * Math.max(0, count - 1) + (between.visible ? between.width + spacing : 0))
     }
     readonly property real tightWidth: wideWidth - (paletteTopBtn.visible ? paletteTopBtn.fullWidth - 32 : 0)
+    // Glass: the buttons with an icon alone share one capsule, and Commands has
+    // its own (MainTopBar draws them). From and to in this row.
+    readonly property var grouped: [timelineTopBtn, clearChatTopBtn, customizeTopBtn, refresh, whatsNewBtn].filter(button => button.visible)
+    readonly property real groupFrom: grouped.length > 0 ? grouped[0].x : 0
+    readonly property real groupTo: grouped.length > 0 ? grouped[grouped.length - 1].x + grouped[grouped.length - 1].width : 0
+    readonly property alias commandsButton: paletteTopBtn
     readonly property real leastWidth: tightWidth - (clearChatTopBtn.visible ? clearChatTopBtn.fullWidth - 32 : 0)
 
     function spinRefresh() {
@@ -57,6 +63,12 @@ Row {
             : Format.withKeys(qsTranslate("MainWindow", "Command palette (Ctrl+K)"))
         onClicked: AppController.openCommandPalette()
         Component.onCompleted: window.addCaptionHole(paletteTopBtn)
+    }
+    Item {
+        id: between
+        visible: Theme.glass
+        width: 8
+        height: 1
     }
     IconButton {
         id: timelineTopBtn

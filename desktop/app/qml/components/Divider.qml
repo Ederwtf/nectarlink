@@ -5,6 +5,8 @@ import app.nectarlink
 
 // A hairline separator.
 Rectangle {
+    // For ListRow, which draws its own where there is none.
+    readonly property bool isDivider: true
     implicitWidth: 1
     implicitHeight: 1
     color: Theme.outlineVariant
