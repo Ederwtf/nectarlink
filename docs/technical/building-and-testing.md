@@ -59,6 +59,15 @@ The release archive is built on Ubuntu 24.04 ARM and needs glibc 2.39 or newer.
 
 ### 2. Windows Desktop Application (`nectarlink-desktop`)
 
+On an x64 PC without the tools, [`scripts/build-windows.ps1`](../../scripts/build-windows.ps1) installs what's
+missing with winget, downloads Qt as CI does and runs `scripts/package.ps1`. `-CheckOnly` only says what's missing:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -Quick
+```
+
+With the tools there:
+
 ```powershell
 # Debug build
 cargo build -p nectarlink-desktop
