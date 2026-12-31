@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableIntStateOf
+import app.nectarlink.android.ui.kit.LocalPageTop
 import app.nectarlink.android.ui.kit.Button
 import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -45,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -62,6 +65,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.GlassBarButton
+import app.nectarlink.android.ui.kit.GlassBarGroup
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Motion
@@ -121,25 +127,36 @@ internal fun SettingsHome(
             onHighlightShown(it)
         },
     )
-    Column(modifier.fillMaxSize()) {
-        SettingsTopBar(
-            title = stringResource(R.string.settings_title),
-            onBack = null,
-            titleShown = collapsed,
-            lifted = lifted,
-            actions = {
-                AnimatedVisibility(visible = collapsed) {
-                    IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
-                        Icon(painterResource(NectarIcons.Pref.Search), contentDescription = stringResource(R.string.settings_search))
+    val glass = LocalGlassTheme.current
+    PageUnderBar(
+        modifier = modifier,
+        bar = { backdrop ->
+            SettingsTopBar(
+                title = stringResource(R.string.settings_title),
+                onBack = null,
+                titleShown = collapsed,
+                lifted = if (glass) scroll.value > 0 else lifted,
+                backdrop = backdrop,
+                actions = {
+                    AnimatedVisibility(
+                        visible = collapsed,
+                        enter = fadeIn(Motion.fade()),
+                        exit = fadeOut(Motion.fade(Motion.FAST)),
+                    ) {
+                        if (glass) {
+                            GlassBarGroup(backdrop) { GlassBarButton(NectarIcons.Pref.Search, stringResource(R.string.settings_search), onSearch) }
+                        } else {
+                            IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
+                                Icon(painterResource(NectarIcons.Pref.Search), contentDescription = stringResource(R.string.settings_search))
+                            }
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        },
+    ) { room, page ->
         Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .onSizeChanged { viewport[0] = it.height },
+            page.onSizeChanged { viewport[0] = it.height },
             contentAlignment = Alignment.TopCenter,
         ) {
             ProvideRowLanding(anchors, flash) {
@@ -154,16 +171,16 @@ internal fun SettingsHome(
                             .widthIn(max = 720.dp)
                             .fillMaxWidth()
                             .onGloballyPositioned { anchors.content = it }
-                            .padding(start = 16.dp, end = 16.dp, bottom = bottomPadding),
+                            .padding(start = 16.dp, top = if (glass && heroHeight > 0.dp) LocalPageTop.current + 8.dp else room, end = 16.dp, bottom = bottomPadding),
                     ) {
                         if (heroHeight > 0.dp) Box(
-                            Modifier.fillMaxWidth().heightIn(min = heroHeight).onSizeChanged { heroPx = it.height },
+                            Modifier.fillMaxWidth().heightIn(min = if (glass) 0.dp else heroHeight).onSizeChanged { heroPx = it.height },
                             contentAlignment = Alignment.BottomStart,
                         ) {
                             Text(
                                 stringResource(R.string.settings_title),
                                 style = heroTitleStyle(),
-                                modifier = Modifier.padding(start = 4.dp, bottom = 14.dp).semantics { heading() },
+                                modifier = Modifier.padding(start = 4.dp, bottom = if (glass) 12.dp else 14.dp).semantics { heading() },
                             )
                         }
                         SearchField(onSearch)
@@ -193,7 +210,7 @@ private fun SearchField(onSearch: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (LocalGlassTheme.current) 48.dp else 52.dp)
             .clip(shape)
             .then(
                 if (graphite) {
@@ -278,7 +295,7 @@ internal fun NeedsYouCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = ROW_MIN_HEIGHT)
+                            .heightIn(min = rowMinHeight())
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                             .testTag("needs:${item.name}"),
                     ) {
@@ -418,6 +435,7 @@ private fun DevicesCard(
             HomeRow(
                 key = SettingRow.PAIR.key,
                 title = stringResource(R.string.settings_pair_device),
+                leadWidth = 40.dp,
                 lead = { DeviceBadge(NectarIcons.Pref.Add, online = false) },
                 onClick = onPair,
             )
@@ -426,6 +444,7 @@ private fun DevicesCard(
             key = SettingRow.OWN_NAME.key,
             title = stringResource(R.string.settings_own_name),
             hint = ownName,
+            leadWidth = 40.dp,
             lead = {
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                     Icon(painterResource(NectarIcons.Pref.Name), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
@@ -443,11 +462,42 @@ private fun DeviceRow(device: SettingsDevice, selected: Boolean?, onClick: () ->
         title = device.name,
         selected = selected,
         chevron = true,
+        leadWidth = 40.dp,
         lead = { DeviceBadge(if (device.isPc) NectarIcons.Pref.Pc else NectarIcons.Pref.Phone, device.online) },
         below = { ConnectionLine(device.online) },
         onClick = onClick,
     )
 }
+
+/** A Glass section's own colour, which its icon's tile is filled with: found again faster than read. */
+internal val SettingsSection.tileColor: Color
+    get() = when (this) {
+        SettingsSection.POWER -> Color(0xFFD96A00)
+        SettingsSection.NOTIFICATIONS -> Color(0xFFDE3830)
+        SettingsSection.CALLS -> Color(0xFF1C9447)
+        SettingsSection.CLIPBOARD -> Color(0xFF8A56D8)
+        SettingsSection.FILES -> Color(0xFF1676E3)
+        SettingsSection.SCREEN -> Color(0xFF5A57CF)
+        SettingsSection.SOUND -> Color(0xFFD8356E)
+        SettingsSection.CONNECTION -> Color(0xFF0F8AA6)
+        SettingsSection.BATTERY -> Color(0xFF1C9447)
+        SettingsSection.APPEARANCE -> Color(0xFF1676E3)
+        SettingsSection.STORAGE -> Color(0xFF75757D)
+        SettingsSection.HELP -> Color(0xFF75757D)
+    }
+
+/** A section's icon in white on a small tile of its colour. */
+@Composable
+private fun SectionTile(section: SettingsSection) {
+    Box(
+        Modifier.size(SECTION_TILE).drawBehind { drawRoundRect(section.tileColor, cornerRadius = CornerRadius(8.dp.toPx())) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(section.icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+    }
+}
+
+private val SECTION_TILE = 30.dp
 
 /** A row on the home list: a badge or icon, a title, and what's inside or its state. */
 @Composable
@@ -460,9 +510,15 @@ private fun HomeRow(
     selected: Boolean? = null,
     chevron: Boolean = false,
     lead: @Composable () -> Unit,
+    /** How wide [lead] is. */
+    leadWidth: Dp = 24.dp,
     below: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    if (LocalGlassTheme.current) {
+        GlassHomeRow(key, title, hint, hintWarn, selected, lead, leadWidth, below, onClick)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val graphite = LocalGraphiteTheme.current
     Row(
@@ -482,7 +538,7 @@ private fun HomeRow(
                 },
             )
             .settingsRow(key)
-            .heightIn(min = ROW_MIN_HEIGHT)
+            .heightIn(min = rowMinHeight())
             .semantics { if (selected != null) this.selected = selected }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -510,6 +566,56 @@ private fun HomeRow(
     }
 }
 
+/** The same row in Glass: what it says beside its name where that fits, and a chevron, as each one opens a page. */
+@Composable
+private fun GlassHomeRow(
+    key: String,
+    title: String,
+    hint: String?,
+    warn: Boolean,
+    selected: Boolean?,
+    lead: @Composable () -> Unit,
+    leadWidth: Dp,
+    below: (@Composable () -> Unit)?,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    ValueRow(
+        title = title,
+        value = hint,
+        modifier = Modifier
+            .fillMaxWidth()
+            .layoutId(LeadInset(16.dp + leadWidth + 14.dp))
+            .then(if (selected == true) Modifier.drawBehind { drawRect(scheme.secondaryContainer) } else Modifier)
+            .settingsRow(key)
+            .semantics { if (selected != null) this.selected = selected }
+            .clickable(role = Role.Button, onClick = onClick),
+    ) { under ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = rowMinHeight())
+                .padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
+        ) {
+            lead()
+            Column(Modifier.weight(1f)) {
+                Text(title, style = rowTitleStyle(), color = scheme.onSurface)
+                if (under && hint != null) {
+                    Text(hint, style = MaterialTheme.typography.bodyMedium, color = if (warn) warnColor() else scheme.onSurfaceVariant)
+                }
+                below?.invoke()
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!under) RowValue(hint)
+                if (warn) Icon(painterResource(NectarIcons.Pref.Warning), contentDescription = null, tint = warnColor(), modifier = Modifier.size(20.dp))
+                Icon(painterResource(NectarIcons.Pref.Chevron), contentDescription = null, tint = scheme.outline, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
 @Composable
 private fun SectionsCard(
     sections: List<SettingsSection>,
@@ -517,6 +623,7 @@ private fun SectionsCard(
     selected: SettingsPage?,
     onOpen: (SettingsPage) -> Unit,
 ) {
+    val glass = LocalGlassTheme.current
     SettingsCardColumn {
         sections.forEach { section ->
             val warn = section == SettingsSection.POWER && model.needs.isNotEmpty()
@@ -526,8 +633,9 @@ private fun SectionsCard(
                 hint = summaryText(model.summaries[section].orEmpty()),
                 hintWarn = warn,
                 selected = selected?.let { it == SettingsPage.Section(section) },
+                leadWidth = if (glass) SECTION_TILE else 24.dp,
                 lead = {
-                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    if (glass) SectionTile(section) else Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                         Icon(painterResource(section.icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
                     }
                 },

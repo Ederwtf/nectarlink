@@ -177,23 +177,25 @@ internal fun HomeCardFrame(
     val customHero = if (heroSurface) LocalHomeCardColors.current else null
     val hiveAmoled = LocalHiveAmoled.current
 
+    // Glass keeps colour for what can be pressed: its big card is one like the others, unless it's given a colour.
+    val honey = heroSurface && !isGlass
     val baseColor = when {
         heroSurface && customHero != null ->
             customHero.background.copy(alpha = if (customHero.exact) 1f else scheme.primaryContainer.alpha)
         heroSurface && hiveAmoled -> HIVE_AMOLED_HERO
-        heroSurface -> scheme.primaryContainer
+        honey -> scheme.primaryContainer
         else -> scheme.surfaceContainer
     }
     // Hive AMOLED: a honey hairline on black, a little stronger on the big honey card.
     val hiveEdge = hiveAmoledEdge(if (heroSurface) 0.24f else 0.16f)
     val inkColor = when {
         heroSurface && customHero != null -> customHero.ink
-        heroSurface -> scheme.onPrimaryContainer
+        honey -> scheme.onPrimaryContainer
         else -> scheme.onSurface
     }
     val mutedColor = when {
         heroSurface && customHero != null -> if (customHero.exact) customHero.ink else customHero.ink.copy(alpha = 0.78f)
-        heroSurface -> scheme.onPrimaryContainer.copy(alpha = 0.75f)
+        honey -> scheme.onPrimaryContainer.copy(alpha = 0.75f)
         else -> scheme.onSurfaceVariant
     }
 
@@ -392,8 +394,8 @@ internal fun HomeCardFrame(
                         val showFoldedSummary = !editing && entry.folded && !foldedSummary.isNullOrBlank()
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = mutedColor,
+                            style = if (isGlass) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
+                            color = if (isGlass) inkColor else mutedColor,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = if (showFoldedSummary) Modifier else Modifier.weight(1f),

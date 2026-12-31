@@ -42,6 +42,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.derivedStateOf
+import app.nectarlink.android.ui.kit.LocalPageTop
+import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.theme.glassBackdropSource
+import app.nectarlink.android.ui.theme.rememberGlassBackdrop
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
@@ -354,6 +361,10 @@ fun HomeScreen(
     }
 
     BoxWithConstraints(modifier = modifier) {
+        // Glass's page goes on under the status bar and its own bar's buttons.
+        val glass = LocalGlassTheme.current
+        val pageTop = LocalPageTop.current
+        val backdrop = rememberGlassBackdrop()
         // On a tablet or an open foldable the page stays a page, in the middle.
         val sides = maxOf(16.dp, (maxWidth - PAGE_MAX_WIDTH) / 2)
         val homeItems: LazyListScope.() -> Unit = {
@@ -372,6 +383,8 @@ fun HomeScreen(
                         onUseForAll = handleUseForAll,
                         onDone = ::finishEditMode,
                     )
+                } else if (glass) {
+                    GlassHomeTitle()
                 } else {
                     // What doesn't fit beside the title goes into More options (#1173).
                     HomeHeader(
@@ -605,17 +618,26 @@ fun HomeScreen(
                 }
             }
         }
+        val pulled = rememberPullToRefreshState()
         PullToRefreshBox(
             isRefreshing = refresh.running,
             onRefresh = refresh::start,
-            modifier = Modifier.fillMaxSize(),
+            state = pulled,
+            modifier = Modifier.fillMaxSize().glassBackdropSource(backdrop, enabled = glass),
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pulled,
+                    isRefreshing = refresh.running,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = pageTop),
+                )
+            },
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = sides,
-                    top = 16.dp,
+                    top = if (glass) pageTop + 8.dp else 16.dp,
                     end = sides,
                     bottom = bottomInset + when {
                         editState.editing -> 32.dp
@@ -632,6 +654,25 @@ fun HomeScreen(
                     homeItems(GuideItems(this, guideIndices))
                 }
             }
+        }
+        if (glass && !editState.editing) {
+            val lifted by remember(listState) { derivedStateOf { listState.canScrollBackward } }
+            val titleGone by remember(listState, density) {
+                val title = with(density) { 40.dp.toPx() }
+                derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > title }
+            }
+            GlassHomeBar(
+                lifted = lifted,
+                titleShown = titleGone,
+                page = homePageColor(),
+                backdrop = backdrop,
+                canEdit = activeDevice != null,
+                onOpenFeaturesGuide = actions.open.onOpenFeaturesGuide,
+                onEdit = ::enterEditMode,
+                onOpenWhatsNew = actions.open.onOpenWhatsNew,
+                onRefresh = refresh::start,
+                onPairNew = actions.open.onPairNew,
+            )
         }
         PendingClipNoticeHost(
             clips = pendingClips,

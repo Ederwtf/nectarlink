@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.ui.kit.PageTop
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
@@ -179,7 +179,7 @@ internal fun MainRoute(
             ) { shownTab ->
                 when (shownTab) {
                     Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
-                        Box(Modifier.fillMaxSize().padding(top = topInset)) {
+                        PageTop(topInset, Modifier.fillMaxSize()) {
                             HomeRoute(
                                 core = core,
                                 nav = nav,

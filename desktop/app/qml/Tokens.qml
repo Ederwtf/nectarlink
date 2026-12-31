@@ -565,6 +565,68 @@ QtObject {
               "light": 0.28
             }
           },
+          "phoneType": {
+            "body": {
+              "lineHeight": 1.3,
+              "size": 17,
+              "tracking": -0.004,
+              "weight": 400
+            },
+            "caption": {
+              "lineHeight": 1.33,
+              "size": 12,
+              "tracking": 0,
+              "weight": 400
+            },
+            "caption2": {
+              "lineHeight": 1.18,
+              "size": 11,
+              "tracking": 0.005,
+              "weight": 500
+            },
+            "footnote": {
+              "lineHeight": 1.38,
+              "size": 13,
+              "tracking": 0,
+              "weight": 400
+            },
+            "headline": {
+              "lineHeight": 1.3,
+              "size": 17,
+              "tracking": -0.004,
+              "weight": 600
+            },
+            "largeTitle": {
+              "lineHeight": 1.2,
+              "size": 34,
+              "tracking": -0.012,
+              "weight": 700
+            },
+            "subhead": {
+              "lineHeight": 1.33,
+              "size": 15,
+              "tracking": 0,
+              "weight": 400
+            },
+            "title1": {
+              "lineHeight": 1.21,
+              "size": 28,
+              "tracking": -0.01,
+              "weight": 700
+            },
+            "title2": {
+              "lineHeight": 1.27,
+              "size": 22,
+              "tracking": -0.008,
+              "weight": 700
+            },
+            "title3": {
+              "lineHeight": 1.25,
+              "size": 20,
+              "tracking": -0.006,
+              "weight": 600
+            }
+          },
           "rules": [
             "No glass on content: cards, rows, tiles, fields, chips and buttons are opaque fills.",
             "No glass on glass: a control on a bar or a sheet is a plain fill, or nothing.",
@@ -573,11 +635,11 @@ QtObject {
           ],
           "shape": {
             "full": 999,
-            "lg": 22,
-            "md": 16,
-            "sm": 12,
-            "xl": 30,
-            "xs": 8
+            "lg": 26,
+            "md": 20,
+            "sm": 18,
+            "xl": 34,
+            "xs": 14
           },
           "variants": {
             "black": {

@@ -29,10 +29,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.kit.noticeColor
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -51,7 +51,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -78,8 +77,7 @@ import app.nectarlink.android.ui.kit.FilledTonalButton
 import app.nectarlink.android.ui.kit.OutlinedButton
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.rememberPermissionRequest
-import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.kit.ToolTitle
+import app.nectarlink.android.ui.kit.ToolBar
 import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.sin
@@ -198,6 +196,7 @@ fun RecorderScreen(
     }
     GuardPlayback(playingId != null) { stopPlayback() }
 
+    val glass = LocalGlassTheme.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -205,24 +204,12 @@ fun RecorderScreen(
     ) {
         // Header: Back, PC name, online dot
         item(key = "header", contentType = "header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(NectarIcons.Back),
-                        contentDescription = stringResource(R.string.action_back),
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                ToolTitle(
-                    tool = stringResource(R.string.recorder_screen_title),
-                    deviceName = device.name,
-                    online = device.online,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            ToolBar(
+                tool = stringResource(R.string.recorder_screen_title),
+                deviceName = device.name,
+                online = device.online,
+                onBack = onBack,
+            )
         }
 
         // Contextual permission card when microphone access has not been granted yet
@@ -230,7 +217,7 @@ fun RecorderScreen(
             item(key = "mic_permission", contentType = "permission_banner") {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = noticeColor(),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(20.dp)) {
                         Text(
@@ -285,8 +272,8 @@ fun RecorderScreen(
         item(key = "recorder_card", contentType = "recorder_card") {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = if (glass) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
+                contentColor = if (glass) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(24.dp),

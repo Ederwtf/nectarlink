@@ -19,11 +19,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
+import app.nectarlink.android.ui.kit.Switch
 import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.MaterialTheme
 import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
@@ -243,7 +243,7 @@ private fun LimitRow(enabled: Boolean, key: String, title: String, hint: String,
         modifier = Modifier
             .fillMaxWidth()
             .settingsRow(key)
-            .heightIn(min = ROW_MIN_HEIGHT)
+            .heightIn(min = rowMinHeight())
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -258,7 +258,6 @@ private fun LimitRow(enabled: Boolean, key: String, title: String, hint: String,
             enabled = enabled,
             checked = checked,
             onCheckedChange = null,
-            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
         )
     }
 }

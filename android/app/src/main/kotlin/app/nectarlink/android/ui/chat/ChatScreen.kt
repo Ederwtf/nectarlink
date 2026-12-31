@@ -49,7 +49,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.kit.onPageFieldColors
+import app.nectarlink.android.ui.kit.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -57,7 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.derivedStateOf
@@ -121,7 +123,8 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.home.shareTimelineFile
 import app.nectarlink.android.ui.home.timelineDayLabel
-import app.nectarlink.android.ui.kit.ToolTitle
+import app.nectarlink.android.ui.kit.ToolBar
+import app.nectarlink.android.ui.kit.ToolBarButton
 import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.Motion
@@ -488,41 +491,60 @@ fun ChatScreen(
 
 @Composable
 private fun ChatHeader(device: Device, onBack: () -> Unit, onClear: (() -> Unit)?) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painter = painterResource(NectarIcons.Back),
-                contentDescription = stringResource(R.string.action_back),
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        ToolTitle(
-            tool = stringResource(R.string.action_chat),
-            deviceName = device.name,
-            online = device.online,
-            modifier = Modifier.weight(1f),
-        )
-        if (onClear != null) {
-            var menuOpen by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.home_more_options))
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.chat_clear)) },
-                        onClick = {
-                            menuOpen = false
-                            onClear()
-                        },
-                    )
+    ToolBar(
+        tool = stringResource(R.string.action_chat),
+        deviceName = device.name,
+        online = device.online,
+        onBack = onBack,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+        trailing = onClear?.let { clear ->
+            {
+                var menuOpen by remember { mutableStateOf(false) }
+                Box {
+                    ToolBarButton(NectarIcons.MoreVertical, stringResource(R.string.home_more_options), onClick = { menuOpen = true })
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_clear)) },
+                            onClick = {
+                                menuOpen = false
+                                clear()
+                            },
+                        )
+                    }
                 }
             }
-        }
+        },
+    )
+}
+
+/** Glass's own notes are the accent itself, and the others' white on the page's grey. */
+@Composable
+private fun bubbleColor(mine: Boolean): Color {
+    val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassTheme.current
+    return if (mine) {
+        if (glass) scheme.primary else scheme.primaryContainer
+    } else {
+        if (glass) scheme.surfaceContainer else scheme.surfaceContainerHigh
     }
+}
+
+@Composable
+private fun bubbleInk(mine: Boolean): Color {
+    val scheme = MaterialTheme.colorScheme
+    return when {
+        !mine -> scheme.onSurface
+        LocalGlassTheme.current -> scheme.onPrimary
+        else -> scheme.onPrimaryContainer
+    }
+}
+
+/** What's small under a note. On the accent it's kept whole, and a failure is told by its sign and words: red isn't seen there. */
+@Composable
+private fun bubbleQuiet(mine: Boolean, failed: Boolean): Color = when {
+    mine && LocalGlassTheme.current -> LocalContentColor.current
+    failed -> MaterialTheme.colorScheme.error
+    else -> LocalContentColor.current.copy(alpha = 0.72f)
 }
 
 /** Round, with a small corner towards whoever wrote it; Graphite's is square all round. */
@@ -588,8 +610,8 @@ private fun NoteBubble(
             Surface(
                 shape = shape,
                 border = cardBorder(),
-                color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                color = bubbleColor(mine),
+                contentColor = bubbleInk(mine),
                 modifier = Modifier
                     .combinedClickable(
                         onClickLabel = optionsLabel,
@@ -612,7 +634,7 @@ private fun NoteBubble(
                             // The rest of the line is the copy button's.
                             modifier = Modifier.align(Alignment.End).padding(top = 2.dp, end = 22.dp),
                         ) {
-                            val quiet = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.72f)
+                            val quiet = bubbleQuiet(mine, failed)
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = waiting || failed,
                                 enter = fadeIn(Motion.fade(Motion.FAST)),
@@ -809,7 +831,7 @@ private fun AttachmentBubble(
                     Text(
                         meta,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.72f),
+                        color = bubbleQuiet(mine, failed),
                         maxLines = if (failed) 3 else 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -819,12 +841,12 @@ private fun AttachmentBubble(
                 Text(
                     time,
                     style = MaterialTheme.typography.labelSmall,
-                    color = LocalContentColor.current.copy(alpha = 0.72f),
+                    color = bubbleQuiet(mine, failed = false),
                 )
             }
         }
     }
-    val barColor = MaterialTheme.colorScheme.primary
+    val barColor = if (mine && LocalGlassTheme.current) bubbleInk(mine = true) else MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Before the bubble, on the side that's free: it moves nothing when it goes.
@@ -836,8 +858,8 @@ private fun AttachmentBubble(
                 Surface(
                     shape = shape,
                     border = cardBorder(),
-                    color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    color = bubbleColor(mine),
+                    contentColor = bubbleInk(mine),
                     modifier = Modifier
                         .drawWithContent {
                             drawContent()
@@ -1080,7 +1102,8 @@ private fun AttachButton(enabled: Boolean, onAttach: (List<Uri>) -> Unit) {
         if (uris.isNotEmpty()) onAttach(uris)
     }
     Box {
-        IconButton(onClick = { menuOpen = true }, enabled = enabled) {
+        val round = if (LocalGlassTheme.current) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer) else Modifier
+        IconButton(onClick = { menuOpen = true }, enabled = enabled, modifier = round) {
             Icon(
                 painter = painterResource(NectarIcons.Add),
                 contentDescription = stringResource(R.string.chat_attach),
@@ -1203,14 +1226,17 @@ private fun Composer(
 ) {
     val over = charsOver(noteText(draft))
     // Down to the screen's edge, under the system's bar: the bar's room is inside it.
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    // Glass has no band there: the field and its buttons float over the page.
+    val glass = LocalGlassTheme.current
+    val under = if (glass) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceContainer
+    Surface(color = under, modifier = Modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = PAGE_MAX_WIDTH)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
+                .padding(start = if (glass) 12.dp else 8.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
         ) {
             if (editing) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1253,7 +1279,7 @@ private fun Composer(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AttachButton(enabled = canAttach && !editing, onAttach = onAttach)
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(if (glass) 8.dp else 4.dp))
                 val label = stringResource(R.string.chat_composer_label, device.name)
                 OutlinedTextField(
                     value = draft,
@@ -1262,7 +1288,8 @@ private fun Composer(
                     placeholder = { Text(stringResource(R.string.chat_composer_hint, device.name)) },
                     maxLines = 6,
                     isError = over > 0,
-                    shape = if (LocalGraphiteTheme.current) RoundedCornerShape(3.dp) else RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(if (LocalGraphiteTheme.current) 3.dp else if (glass) 28.dp else 24.dp),
+                    colors = if (glass) onPageFieldColors() else null,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier
                         .weight(1f)

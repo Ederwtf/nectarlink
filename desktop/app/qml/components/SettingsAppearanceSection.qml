@@ -43,8 +43,12 @@ SettingsSection {
                         onPicked: (value) => Preferences.theme = value
                     }
                 }
-                Divider { width: parent.width }
+                Divider { width: parent.width; visible: modeRow.visible }
                 ListRow {
+                    id: modeRow
+
+                    // Glass is light or dark as the system is (App.followSystem).
+                    visible: !Theme.glass
                     width: parent.width
                     iconPath: Icons.moon
                     lightIcon: true

@@ -145,7 +145,8 @@ private const val SERIF_SCALE = 1.2f
  * serif headings in Graphite. A step of Material's the tokens don't name keeps its size
  * between its neighbours and takes their spacing, never Material's wide one.
  */
-internal fun typography(fonts: AppFonts, graphite: Boolean): Typography {
+internal fun typography(fonts: AppFonts, graphite: Boolean, glass: Boolean = false): Typography {
+    if (glass) return glassTypography(fonts)
     val base = Typography()
     fun TextStyle.text(weight: Int, step: TypeStep) = copy(
         fontFamily = fonts.sans,
@@ -178,5 +179,37 @@ internal fun typography(fonts: AppFonts, graphite: Boolean): Typography {
         labelLarge = base.labelLarge.text(600, Tokens.typeLabel.copy(size = Tokens.typeBody.size)),
         labelMedium = base.labelMedium.text(600, Tokens.typeLabel),
         labelSmall = base.labelSmall.text(500, Tokens.typeCaption),
+    )
+}
+
+/**
+ * Glass's scale (`themes.glass.phoneType`): one size for each job, so a page's title, a group's
+ * name, a row and what's under it are told apart by size and weight before any color.
+ */
+private fun glassTypography(fonts: AppFonts): Typography {
+    val base = Typography()
+    fun TextStyle.of(weight: Int, step: TypeStep) = copy(
+        fontFamily = fonts.sans,
+        fontWeight = FontWeight(weight),
+        fontSize = step.size.sp,
+        lineHeight = (step.size * step.lineHeight).sp,
+        letterSpacing = step.tracking.em,
+    )
+    return base.copy(
+        displayLarge = base.displayLarge.of(700, Tokens.typeDisplayLarge),
+        displayMedium = base.displayMedium.of(700, Tokens.glassLargeTitle.copy(size = 38f)),
+        displaySmall = base.displaySmall.of(700, Tokens.glassLargeTitle),
+        headlineLarge = base.headlineLarge.of(700, Tokens.glassLargeTitle),
+        headlineMedium = base.headlineMedium.of(700, Tokens.glassTitle1),
+        headlineSmall = base.headlineSmall.of(700, Tokens.glassTitle2),
+        titleLarge = base.titleLarge.of(600, Tokens.glassTitle3),
+        titleMedium = base.titleMedium.of(600, Tokens.glassHeadline),
+        titleSmall = base.titleSmall.of(600, Tokens.glassSubhead),
+        bodyLarge = base.bodyLarge.of(400, Tokens.glassBody),
+        bodyMedium = base.bodyMedium.of(400, Tokens.glassSubhead),
+        bodySmall = base.bodySmall.of(400, Tokens.glassFootnote),
+        labelLarge = base.labelLarge.of(600, Tokens.glassSubhead),
+        labelMedium = base.labelMedium.of(600, Tokens.glassFootnote),
+        labelSmall = base.labelSmall.of(500, Tokens.glassCaption2),
     )
 }

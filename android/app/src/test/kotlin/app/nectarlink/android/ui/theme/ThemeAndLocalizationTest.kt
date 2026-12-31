@@ -28,7 +28,8 @@ class ThemeAndLocalizationTest {
                         Appearance(theme = theme, mode = mode, seed = seed),
                     )
                     assertEquals(theme, sanitized.theme)
-                    assertEquals(mode, sanitized.mode)
+                    // Glass goes by the phone alone.
+                    assertEquals(if (theme == "glass") "system" else mode, sanitized.mode)
                     assertEquals(seed, sanitized.seed)
                 }
             }

@@ -29,20 +29,18 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import app.nectarlink.android.ui.kit.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.Slider
+import app.nectarlink.android.ui.kit.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import app.nectarlink.android.ui.kit.NectarSheet
+import app.nectarlink.android.ui.kit.Switch
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +70,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,11 +87,8 @@ import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalHiveTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Tokens
-import app.nectarlink.android.ui.theme.glassModalContainerColor
-import app.nectarlink.android.ui.theme.glassModalScrimColor
 import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
-import app.nectarlink.android.ui.theme.nectarSwitchColors
 import kotlinx.coroutines.delay
 
 /** Text past this scale puts a row's value under its title instead of beside it. */
@@ -180,22 +176,43 @@ internal fun Modifier.settingsRow(key: String): Modifier {
 /** Marks a row that leads with an icon, so the line above it starts past the icon. */
 internal const val LEAD_INSET = "settings-lead-inset"
 
+/** Marks a row whose words start [start] into the card, where that isn't past a 24 dp icon. */
+internal data class LeadInset(val start: Dp)
+
+/** Where the line above a row marked [id] starts. */
+private fun lineStart(id: Any?): Dp = when (id) {
+    LEAD_INSET -> 56.dp
+    is LeadInset -> id.start
+    else -> 16.dp
+}
+
+/** The least a row is high: one line of text with room round it, never under a finger's 48 dp. */
+@Composable
+internal fun rowMinHeight(): Dp = if (LocalGlassTheme.current) 52.dp else ROW_MIN_HEIGHT
+
+/** A row's title. Glass keeps bold for what's over the rows. */
+@Composable
+internal fun rowTitleStyle(): TextStyle = MaterialTheme.typography.bodyLarge.let {
+    if (LocalGlassTheme.current) it else it.copy(fontWeight = FontWeight.Medium)
+}
+
 /** Where the card's hairlines go, found while it places its rows. */
 private class CardLines {
     val ys = ArrayList<Float>()
-    val lead = ArrayList<Boolean>()
+    val starts = ArrayList<Dp>()
 }
 
 /** A group's name above its card: a heading for TalkBack. Graphite: mono, a short one in capitals. */
 @Composable
 internal fun GroupLabel(text: String, modifier: Modifier = Modifier, top: Dp = 22.dp) {
     val graphite = LocalGraphiteTheme.current
+    val glass = LocalGlassTheme.current
     Text(
         labelText(text),
-        style = labelStyle(text, MaterialTheme.typography.labelLarge),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = labelStyle(text, if (glass) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge),
+        color = if (glass) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
-            .padding(start = if (graphite) 4.dp else 20.dp, top = top, bottom = 8.dp, end = 16.dp)
+            .padding(start = if (graphite) 4.dp else if (glass) 16.dp else 20.dp, top = if (glass) top + 4.dp else top, bottom = 8.dp, end = 16.dp)
             .semantics { heading() },
     )
 }
@@ -242,7 +259,7 @@ internal fun SettingsCardColumn(content: @Composable SettingsCardScope.() -> Uni
                 val end = 16.dp.toPx()
                 val ltr = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Ltr
                 lines.ys.forEachIndexed { i, y ->
-                    val start = (if (lines.lead[i]) 56.dp else 16.dp).toPx()
+                    val start = lines.starts[i].toPx()
                     val x0 = if (ltr) start else end
                     val x1 = size.width - (if (ltr) end else start)
                     drawLine(line, Offset(x0, y), Offset(x1, y), strokeWidth = stroke)
@@ -251,17 +268,17 @@ internal fun SettingsCardColumn(content: @Composable SettingsCardScope.() -> Uni
     ) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0)
         val shown = measurables
-            .map { it.measure(loose) to (it.layoutId == LEAD_INSET) }
+            .map { it.measure(loose) to lineStart(it.layoutId) }
             .filter { it.first.height > 0 }
         val height = shown.sumOf { it.first.height }
         lines.ys.clear()
-        lines.lead.clear()
+        lines.starts.clear()
         layout(constraints.maxWidth, height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
             var y = 0
-            shown.forEachIndexed { i, (placeable, lead) ->
+            shown.forEachIndexed { i, (placeable, start) ->
                 if (i > 0) {
                     lines.ys += y.toFloat()
-                    lines.lead += lead
+                    lines.starts += start
                 }
                 placeable.placeRelative(0, y)
                 y += placeable.height
@@ -277,7 +294,7 @@ private fun RowText(title: String, hint: String?, value: String?, dim: Boolean, 
     Column(modifier) {
         Text(
             title,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            style = rowTitleStyle(),
             color = scheme.onSurface.copy(alpha = if (dim) DISABLED_ALPHA else 1f),
         )
         if (!hint.isNullOrEmpty()) {
@@ -314,7 +331,7 @@ private fun LeadIcon(@DrawableRes icon: Int?) {
     Icon(
         painterResource(icon),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = if (LocalGlassTheme.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(24.dp),
     )
 }
@@ -330,14 +347,14 @@ private const val SHORT_VALUE = 12
  * large text, or when the two together would leave the hint a thin column.
  */
 @Composable
-private fun ValueRow(title: String, value: String?, modifier: Modifier, content: @Composable (under: Boolean) -> Unit) {
+internal fun ValueRow(title: String, value: String?, modifier: Modifier, content: @Composable (under: Boolean) -> Unit) {
     if (value == null || value.length <= SHORT_VALUE || largeText()) {
         Box(modifier) { content(largeText()) }
         return
     }
     val measurer = rememberTextMeasurer()
     val titleStyle = MaterialTheme.typography.bodyLarge
-    val valueStyle = MaterialTheme.typography.bodyMedium
+    val valueStyle = if (LocalGlassTheme.current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium
     BoxWithConstraints(modifier) {
         val room = constraints.maxWidth
         val under = remember(title, value, room, titleStyle, valueStyle) {
@@ -350,11 +367,11 @@ private fun ValueRow(title: String, value: String?, modifier: Modifier, content:
 }
 
 @Composable
-private fun RowValue(value: String?) {
+internal fun RowValue(value: String?) {
     if (value.isNullOrEmpty()) return
     Text(
         value,
-        style = MaterialTheme.typography.bodyMedium,
+        style = if (LocalGlassTheme.current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -406,7 +423,7 @@ internal fun SettingsCardScope.SwitchRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = ROW_MIN_HEIGHT)
+                .heightIn(min = rowMinHeight())
                 .toggleable(value = checked, enabled = active, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
@@ -416,7 +433,6 @@ internal fun SettingsCardScope.SwitchRow(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = active,
-                colors = nectarSwitchColors(),
             )
         }
         val reason = blocked && onSetUp != null
@@ -493,7 +509,7 @@ internal fun SettingsCardScope.NavRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = ROW_MIN_HEIGHT)
+                .heightIn(min = rowMinHeight())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             LeadIcon(icon)
@@ -539,7 +555,7 @@ internal fun SettingsCardScope.PickRow(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = ROW_MIN_HEIGHT)
+                    .heightIn(min = rowMinHeight())
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 LeadIcon(icon)
@@ -590,7 +606,7 @@ internal fun SettingsCardScope.PermissionRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = ROW_MIN_HEIGHT)
+                .heightIn(min = rowMinHeight())
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
@@ -623,6 +639,7 @@ internal fun ButtonLook(label: String, filled: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val graphite = LocalGraphiteTheme.current
     val shape = buttonShape()
+    val glass = LocalGlassTheme.current
     val tonal = filled && !graphite
     Box(
         contentAlignment = Alignment.Center,
@@ -632,6 +649,8 @@ internal fun ButtonLook(label: String, filled: Boolean) {
             .then(
                 if (tonal) {
                     Modifier.drawBehind { drawRect(scheme.primaryContainer) }
+                } else if (glass) {
+                    Modifier.drawBehind { drawRect(scheme.surfaceContainerHigh) }
                 } else {
                     Modifier.border(BorderStroke(1.dp, if (filled) scheme.onSurface else scheme.outline), shape)
                 },
@@ -683,7 +702,7 @@ internal fun SettingsCardScope.ActionRow(
                 .fillMaxWidth()
                 .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
                 .settingsRow(key)
-                .heightIn(min = ROW_MIN_HEIGHT)
+                .heightIn(min = rowMinHeight())
                 .padding(start = 16.dp, end = end, top = 12.dp, bottom = 4.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -700,7 +719,7 @@ internal fun SettingsCardScope.ActionRow(
                 .fillMaxWidth()
                 .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
                 .settingsRow(key)
-                .heightIn(min = ROW_MIN_HEIGHT)
+                .heightIn(min = rowMinHeight())
                 .padding(start = 16.dp, end = end, top = 8.dp, bottom = 8.dp),
         ) {
             LeadIcon(icon)
@@ -720,7 +739,7 @@ internal fun SettingsCardScope.InfoRow(key: String, title: String, hint: String?
             .fillMaxWidth()
             .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
             .settingsRow(key)
-            .heightIn(min = ROW_MIN_HEIGHT)
+            .heightIn(min = rowMinHeight())
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -746,7 +765,7 @@ internal fun SettingsCardScope.LinkRow(
             .fillMaxWidth()
             .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
             .settingsRow(key)
-            .heightIn(min = ROW_MIN_HEIGHT)
+            .heightIn(min = rowMinHeight())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -911,22 +930,40 @@ internal fun RadioOption(label: String, selected: Boolean, onSelect: () -> Unit,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = ROW_MIN_HEIGHT)
+            .heightIn(min = rowMinHeight())
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = 24.dp),
     ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        val glass = LocalGlassTheme.current
+        if (!glass) RadioButton(selected = selected, onClick = null, enabled = enabled)
         leading?.invoke()
         Text(
             label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
+            modifier = if (glass) Modifier.weight(1f) else Modifier,
         )
+        // Glass marks the picked one at its end, where the words of all of them start in one line.
+        if (glass) PickedMark(selected)
+    }
+}
+
+/** The mark on the picked one of a list of choices; the others keep its room. */
+@Composable
+internal fun PickedMark(selected: Boolean) {
+    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        if (selected) {
+            Icon(
+                painterResource(NectarIcons.Check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
 }
 
 /** A sheet of choices from the bottom, one picked; long lists scroll. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChoiceSheet(
     title: String,
@@ -935,14 +972,7 @@ internal fun ChoiceSheet(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = state,
-        containerColor = glassModalContainerColor(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        scrimColor = glassModalScrimColor(),
-    ) {
+    NectarSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Text(
                 title,

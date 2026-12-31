@@ -455,6 +455,18 @@ object Tokens {
     val typeLabel = TypeStep(12.5f, 1.3f, 0f)
     val typeCaption = TypeStep(11f, 1.3f, 0f)
 
+    // Glass's own sizes on the phone (themes.glass.phoneType), smallest last.
+    val glassLargeTitle = TypeStep(34f, 1.2f, -0.012f)
+    val glassTitle1 = TypeStep(28f, 1.21f, -0.01f)
+    val glassTitle2 = TypeStep(22f, 1.27f, -0.008f)
+    val glassTitle3 = TypeStep(20f, 1.25f, -0.006f)
+    val glassHeadline = TypeStep(17f, 1.3f, -0.004f)
+    val glassBody = TypeStep(17f, 1.3f, -0.004f)
+    val glassSubhead = TypeStep(15f, 1.33f, 0f)
+    val glassFootnote = TypeStep(13f, 1.38f, 0f)
+    val glassCaption = TypeStep(12f, 1.33f, 0f)
+    val glassCaption2 = TypeStep(11f, 1.18f, 0.005f)
+
     // Motion: springs for movement, durations only for fades.
     const val SPRING_GENTLE_STIFFNESS = 220f
     const val SPRING_GENTLE_DAMPING = 26f

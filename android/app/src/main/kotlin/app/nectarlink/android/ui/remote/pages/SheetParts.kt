@@ -24,9 +24,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,6 +40,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.Switch
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -48,7 +48,6 @@ import app.nectarlink.android.ui.kit.UNAVAILABLE_ALPHA
 import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.android.ui.kit.labelStyle
 import app.nectarlink.android.ui.kit.labelText
-import app.nectarlink.android.ui.theme.nectarSwitchColors
 
 /** A sheet's title, with Back when it came from another, and Close. */
 @Composable
@@ -191,6 +190,6 @@ internal fun SheetSwitch(title: String, on: Boolean, onChange: (Boolean) -> Unit
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(on, onCheckedChange = null, colors = nectarSwitchColors())
+        Switch(on, onCheckedChange = null)
     }
 }

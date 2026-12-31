@@ -2,7 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.home
 
-import androidx.compose.material3.Slider
+import app.nectarlink.android.ui.kit.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable

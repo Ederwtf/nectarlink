@@ -31,14 +31,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
+import app.nectarlink.android.ui.kit.FilterChip
 import androidx.compose.runtime.derivedStateOf
+import app.nectarlink.android.ui.kit.NectarSheet
 import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import app.nectarlink.android.ui.kit.LocalOnShow
 import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Surface
@@ -80,8 +80,6 @@ import app.nectarlink.android.ui.settings.SettingsTopBar
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.bentoWell
-import app.nectarlink.android.ui.theme.glassModalContainerColor
-import app.nectarlink.android.ui.theme.glassModalScrimColor
 import kotlinx.coroutines.launch
 
 /** A feature's card, its words read once. */
@@ -370,13 +368,7 @@ fun FeaturesGuideScreen(
 
     if (activeLearnMoreEntry != null && LocalOnShow.current) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { activeLearnMoreId = null },
-            sheetState = sheetState,
-            containerColor = glassModalContainerColor(),
-            scrimColor = glassModalScrimColor(),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
+        NectarSheet(onDismissRequest = { activeLearnMoreId = null }, sheetState = sheetState) {
             FeatureLearnMoreSheetContent(
                 entry = activeLearnMoreEntry,
                 state = state,

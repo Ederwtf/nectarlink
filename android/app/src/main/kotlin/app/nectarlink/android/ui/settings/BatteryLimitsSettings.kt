@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,12 +38,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.ui.kit.Switch
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.notifications.PcBatteryAlerts
 import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.ui.theme.nectarSwitchColors
 
 /** Settings › Battery and background › Battery limit alerts (#1219), a page of its own. */
 @Composable
@@ -222,7 +221,7 @@ private fun LimitSwitchRow(key: String, title: String, checked: Boolean, onCheck
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = null, colors = nectarSwitchColors())
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

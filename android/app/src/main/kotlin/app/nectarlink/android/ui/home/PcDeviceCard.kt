@@ -35,6 +35,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import app.nectarlink.android.ui.kit.tileColor
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
@@ -67,7 +76,7 @@ internal fun PcDeviceCardBody(
         cardColors?.inactive ?: MaterialTheme.colorScheme.outline
     }
     val tonal = ButtonDefaults.filledTonalButtonColors(
-        containerColor = fillInk.copy(alpha = if (isGlass) 0.14f else 0.10f),
+        containerColor = if (isGlass && cardColors == null) tileColor() else fillInk.copy(alpha = if (isGlass) 0.14f else 0.10f),
         contentColor = ink,
         disabledContainerColor = ink.copy(alpha = 0.05f),
         disabledContentColor = ink.copy(alpha = 0.38f),
@@ -120,6 +129,12 @@ internal fun PcDeviceCardBody(
                 onSetReconnect = onSetReconnect,
             )
         }
+        return
+    }
+
+    if (isGlass) {
+        GlassDeviceHead(device, statusText, statusDotColor, ink, tonal, onWake, onSetReconnect)
+        PcDeviceExtras(device, size, statusText, ink, fillInk)
         return
     }
 
@@ -200,6 +215,14 @@ internal fun PcDeviceCardBody(
                 onSetReconnect = onSetReconnect,
             )
         }
+        PcDeviceExtras(device, size, statusText, ink, fillInk)
+    }
+}
+
+/** Under a device's name: its details when the card is large, and how waking it goes. */
+@Composable
+private fun PcDeviceExtras(device: Device, size: CardSize, statusText: String, ink: Color, fillInk: Color) {
+    Column(Modifier.fillMaxWidth()) {
         if (size == CardSize.L) {
             Spacer(Modifier.height(12.dp))
             val osLabel = when (device.os.lowercase()) {
@@ -278,6 +301,101 @@ internal fun PcDeviceCardBody(
     }
 }
 
+/** How wide a device's badge is on its card in Glass, and the room beside it. */
+private val BADGE = 52.dp
+private val BADGE_GAP = 12.dp
+
+/**
+ * A device's name in Glass, beside its badge, which has the accent while it's connected. The button
+ * that ends or brings back the link is at the row's end, or under it where the name needs the width.
+ */
+@Composable
+private fun GlassDeviceHead(
+    device: Device,
+    statusText: String,
+    dot: Color,
+    ink: Color,
+    tonal: ButtonColors,
+    onWake: (String) -> Unit,
+    onSetReconnect: (String, Boolean) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val custom = LocalHomeCardColors.current
+    val nameStyle = MaterialTheme.typography.headlineSmall
+    val battery = device.battery?.let {
+        if (it.charging) stringResource(R.string.battery_charging, it.level.toInt()) else stringResource(R.string.battery_level, it.level.toInt())
+    }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = maxWidth - BADGE - BADGE_GAP
+        val beside = remember(device.name, device.online, nameStyle, room, density) {
+            val name = with(density) { measurer.measure(device.name, nameStyle, maxLines = 1).size.width.toDp() }
+            device.online && name + BUTTON_ROOM <= room && density.fontScale < 1.3f
+        }
+        val buttons: @Composable () -> Unit = { PcConnectionActionButtons(device, ink, tonal, onWake, onSetReconnect) }
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BADGE_GAP)) {
+                Box(
+                    Modifier.size(BADGE).drawBehind {
+                        drawCircle(
+                            when {
+                                custom != null -> ink.copy(alpha = 0.14f)
+                                device.online -> scheme.primary
+                                else -> scheme.surfaceContainerHighest
+                            },
+                        )
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(NectarIcons.Pref.Pc),
+                        contentDescription = null,
+                        tint = when {
+                            custom != null -> ink
+                            device.online -> scheme.onPrimary
+                            else -> scheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        device.name,
+                        style = nameStyle,
+                        color = ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    device.model?.takeIf { it.isNotBlank() && it != device.name }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.80f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Spacer(Modifier.size(8.dp).drawBehind { drawCircle(dot) })
+                        Text(listOfNotNull(statusText, battery).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.80f))
+                    }
+                }
+                if (beside) buttons()
+            }
+            if (!beside && hasConnectionButton(device)) {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) { buttons() }
+            }
+        }
+    }
+}
+
+/** What the name leaves for one short button (Disconnect) at the row's end. */
+private val BUTTON_ROOM = 132.dp
+
+/** Whether [PcConnectionActionButtons] shows any. */
+private fun hasConnectionButton(device: Device): Boolean =
+    device.wakeState != WakeState.Waking || (!device.online && !device.reconnect)
+
 @Composable
 private fun PcDetailStat(label: String, value: String, ink: Color, modifier: Modifier = Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -306,16 +424,19 @@ private fun PcConnectionActionButtons(
     onWake: (String) -> Unit,
     onSetReconnect: (String, Boolean) -> Unit,
 ) {
+    val glass = LocalGlassTheme.current
+    val high = if (glass) 40.dp else 32.dp
+    val label = if (glass) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium
     if (!device.online && !device.reconnect) {
         FilledTonalButton(
             colors = tonal,
             onClick = { onSetReconnect(device.id, true) },
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 32.dp),
+            modifier = Modifier.heightIn(min = high),
         ) {
             Text(
                 stringResource(R.string.action_reconnect),
-                style = MaterialTheme.typography.labelMedium,
+                style = label,
                 maxLines = 1,
             )
         }
@@ -324,11 +445,11 @@ private fun PcConnectionActionButtons(
             colors = tonal,
             onClick = { onWake(device.id) },
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 32.dp),
+            modifier = Modifier.heightIn(min = high),
         ) {
             Text(
                 stringResource(R.string.action_wake_pc),
-                style = MaterialTheme.typography.labelMedium,
+                style = label,
                 maxLines = 1,
             )
         }
@@ -336,14 +457,14 @@ private fun PcConnectionActionButtons(
     if (device.reconnect && device.wakeState != WakeState.Waking) {
         OutlinedButton(
             onClick = { onSetReconnect(device.id, false) },
-            border = BorderStroke(1.dp, ink.copy(alpha = 0.35f)),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
+            border = if (glass) null else BorderStroke(1.dp, ink.copy(alpha = 0.35f)),
+            colors = if (glass) tonal else ButtonDefaults.outlinedButtonColors(contentColor = ink),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 32.dp),
+            modifier = Modifier.heightIn(min = high),
         ) {
             Text(
                 stringResource(if (device.online) R.string.action_disconnect else R.string.action_stop_reconnecting),
-                style = MaterialTheme.typography.labelMedium,
+                style = label,
                 maxLines = 1,
             )
         }

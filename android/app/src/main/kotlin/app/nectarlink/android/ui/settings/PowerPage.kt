@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import app.nectarlink.android.ui.kit.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layoutId

@@ -31,6 +31,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.kit.UNAVAILABLE_ALPHA
 import app.nectarlink.android.ui.kit.pressScale
@@ -71,10 +86,13 @@ internal fun ActionTiles(tiles: List<HomeTile>, size: CardSize) {
         return
     }
     val columns = tileColumns(LocalDensity.current.fontScale)
+    val glass = LocalGlassTheme.current
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(columns).forEach { row ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { TileButton(it, Modifier.weight(1f).heightIn(min = 46.dp)) }
+                row.forEach {
+                    if (glass) GlassTile(it, Modifier.weight(1f)) else TileButton(it, Modifier.weight(1f).heightIn(min = 46.dp))
+                }
             }
         }
     }
@@ -121,6 +139,53 @@ private fun TileButton(tile: HomeTile, modifier: Modifier) {
     }
 }
 
+/**
+ * A tile in Glass: its icon on a disc, then what it does. The one that matters most has its disc in
+ * the accent, so there's one such on a card and the rest stay quiet.
+ */
+@Composable
+private fun GlassTile(tile: HomeTile, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val primary = tile.look == TileLook.PRIMARY && tile.enabled
+    Row(
+        modifier
+            .pressScale(source)
+            .clip(RoundedCornerShape(18.dp))
+            .drawBehind { drawRect(scheme.surfaceContainerHigh) }
+            .clickable(interactionSource = source, indication = ripple(), enabled = tile.enabled, role = Role.Button, onClick = tile.onClick)
+            .heightIn(min = 58.dp)
+            .graphicsLayer { alpha = if (tile.enabled) 1f else UNAVAILABLE_ALPHA }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(34.dp).drawBehind { drawCircle(if (primary) scheme.primary else scheme.surfaceContainer) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(tile.icon),
+                contentDescription = null,
+                tint = when {
+                    primary -> scheme.onPrimary
+                    tile.enabled -> scheme.primary
+                    else -> scheme.onSurface
+                },
+                modifier = Modifier.size(NectarIconSize.Md),
+            )
+        }
+        Text(
+            tile.label,
+            style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp, hyphens = Hyphens.Auto),
+            color = scheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 private fun TileIcon(tile: HomeTile) {
     FilledTonalIconButton(
@@ -134,7 +199,7 @@ private fun TileIcon(tile: HomeTile) {
         } else {
             IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                contentColor = if (LocalGlassTheme.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
         },
         modifier = Modifier.size(44.dp),

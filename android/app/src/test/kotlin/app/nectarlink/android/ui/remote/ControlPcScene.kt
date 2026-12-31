@@ -6,6 +6,9 @@ import android.content.Context
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
+import app.nectarlink.core.TimelineEntry
+import app.nectarlink.core.TimelineKind
+import app.nectarlink.core.TimelinePage
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Feature
 import app.nectarlink.core.FeatureStatus
@@ -50,6 +53,11 @@ internal class ControlPcScene(context: Context) {
         }
         override suspend fun mirrorStop(pcId: String, session: UInt) = Unit
         override suspend fun deckPress(id: String, tile: String) { got += "deck $tile" }
+        var timeline = emptyList<TimelineEntry>()
+        override fun timelinePage(kind: TimelineKind?, deviceId: String?, search: String?, offset: UInt, limit: UInt): TimelinePage {
+            val asked = timeline.filter { (kind == null || it.kind == kind) && (deviceId == null || it.deviceId == deviceId) }
+            return TimelinePage(asked.drop(offset.toInt()).take(limit.toInt()), total = asked.size.toUInt(), hasMore = false)
+        }
     }
 
     private val node = Allowing()
@@ -60,6 +68,9 @@ internal class ControlPcScene(context: Context) {
     /** How often the PC was asked for its screen, and what it answers instead of a yes. */
     val screenAsks by node::screenAsks
     var screenAnswer by node::screenAnswer
+
+    /** What's on the timeline, newest first. */
+    var timeline by node::timeline
 
     val core = Core(context, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }))
 

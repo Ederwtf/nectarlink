@@ -409,7 +409,8 @@ class Preferences(context: Context) {
         ): Appearance {
             val defaults = Appearance()
             val safeTheme = theme?.takeIf { it in VALID_THEMES } ?: defaults.theme
-            val safeMode = mode?.takeIf { it in VALID_MODES } ?: defaults.mode
+            // Glass is light or dark as the phone is, with no setting of its own.
+            val safeMode = mode?.takeIf { it in VALID_MODES && safeTheme != "glass" } ?: defaults.mode
             val safeSeed = seed?.takeIf { it == "artwork" || it in Tokens.bloomSeeds } ?: defaults.seed
             return Appearance(
                 theme = safeTheme,

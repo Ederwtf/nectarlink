@@ -21,7 +21,7 @@ import androidx.compose.runtime.derivedStateOf
 import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH

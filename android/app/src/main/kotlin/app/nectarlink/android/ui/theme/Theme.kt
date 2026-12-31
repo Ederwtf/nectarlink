@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -471,12 +472,13 @@ private fun shapes(graphite: Boolean, glass: Boolean, hive: Boolean) = when {
         large = RoundedCornerShape(4.dp),
         extraLarge = RoundedCornerShape(6.dp),
     )
+    // Fields take the first, menus and chips the second, questions and sheets the last.
     glass -> Shapes(
-        extraSmall = RoundedCornerShape(8.dp),
-        small = RoundedCornerShape(12.dp),
-        medium = RoundedCornerShape(16.dp),
-        large = RoundedCornerShape(22.dp),
-        extraLarge = RoundedCornerShape(30.dp),
+        extraSmall = RoundedCornerShape(14.dp),
+        small = RoundedCornerShape(18.dp),
+        medium = RoundedCornerShape(20.dp),
+        large = RoundedCornerShape(26.dp),
+        extraLarge = RoundedCornerShape(34.dp),
     )
     else -> Shapes(
         extraSmall = RoundedCornerShape(8.dp),
@@ -487,17 +489,35 @@ private fun shapes(graphite: Boolean, glass: Boolean, hive: Boolean) = when {
     )
 }
 
-/** Glass's switch: solid, white knob, the accent when on and a grey seen on any card when off. */
+/**
+ * What a Glass switch is filled with while it's on, in the dark: the accent, dark enough that a
+ * white knob is seen on it. A grey one stays as it is, or on would look like off.
+ */
+internal fun switchFill(accent: Color): Color {
+    val most = maxOf(accent.red, accent.green, accent.blue)
+    val least = minOf(accent.red, accent.green, accent.blue)
+    val light = accent.luminance()
+    if (most - least < 0.08f || light <= SWITCH_LUMINANCE) return accent
+    val linear = accent.convert(ColorSpaces.LinearSrgb)
+    val share = SWITCH_LUMINANCE / light
+    return Color(linear.red * share, linear.green * share, linear.blue * share, 1f, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
+}
+
+/** White on this light a colour has a contrast of 3.2 to 1. */
+private const val SWITCH_LUMINANCE = 0.278f
+
+/** Glass's switch: solid, the accent when on and a grey seen on any card when off, its knob white. */
 @Composable
 fun nectarSwitchColors(): androidx.compose.material3.SwitchColors {
     val scheme = MaterialTheme.colorScheme
     return if (LocalGlassTheme.current) {
         val dark = scheme.surface.luminance() < 0.5f
+        val on = if (dark) switchFill(scheme.primary) else scheme.primary
         androidx.compose.material3.SwitchDefaults.colors(
-            checkedThumbColor = scheme.onPrimary,
-            checkedTrackColor = scheme.primary,
+            checkedThumbColor = if (dark && on != scheme.primary) Color.White else scheme.onPrimary,
+            checkedTrackColor = on,
             checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = if (dark) scheme.surface else Color.White,
+            uncheckedThumbColor = Color.White,
             uncheckedTrackColor = scheme.outline,
             uncheckedBorderColor = Color.Transparent,
         )
@@ -599,7 +619,7 @@ fun NectarlinkTheme(
     // Arabic or Persian from left to right: the layout turns, the words read as they always do.
     val leftToRight = appearance.direction == Appearance.LEFT_TO_RIGHT && arabic
     val reading = if (leftToRight) RIGHT_TO_LEFT_FROM_THE_LEFT else TextStyle.Default
-    val currentTypography = remember(fonts, graphite, reading) { typography(fonts, graphite).reading(reading) }
+    val currentTypography = remember(fonts, graphite, glass, reading) { typography(fonts, graphite, glass).reading(reading) }
     CompositionLocalProvider(
         LocalLayoutDirection provides if (leftToRight) LayoutDirection.Ltr else LocalLayoutDirection.current,
         LocalTextReading provides reading,

@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.Role
@@ -31,12 +30,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.NectarSheet
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.sheetCardColor
-import app.nectarlink.android.ui.theme.glassModalContainerColor
-import app.nectarlink.android.ui.theme.glassModalScrimColor
 
 /**
  * Sheet for "Choose what it shows": lets the user toggle and reorder items inside
@@ -59,13 +57,7 @@ internal fun HomeChooseSheet(
     val shown = rows.filter { it.checked }.map { it.itemId }.toSet()
     val cardTitle = stringResource(homeCardTitleRes(cardId))
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = glassModalContainerColor(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        scrimColor = glassModalScrimColor(),
-    ) {
+    NectarSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

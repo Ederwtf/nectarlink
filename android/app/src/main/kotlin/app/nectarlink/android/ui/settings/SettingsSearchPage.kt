@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.kit.GlassBack
+import app.nectarlink.android.ui.kit.LocalPageTop
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.foldForSearch
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
@@ -82,6 +85,7 @@ internal fun SettingsSearchPage(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val keyboard = LocalSoftwareKeyboardController.current
     val reduced = LocalReducedMotion.current
+    val glass = LocalGlassTheme.current
     LaunchedEffect(Unit) {
         // Once the page has slid in, the keyboard comes up.
         delay(if (reduced) 0 else 280)
@@ -91,10 +95,19 @@ internal fun SettingsSearchPage(
     Column(modifier.fillMaxSize()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (glass) 8.dp else 0.dp),
+            modifier = Modifier
+                .padding(top = LocalPageTop.current)
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(start = if (glass) 16.dp else 4.dp, end = if (glass) 16.dp else 12.dp),
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(painterResource(NectarIcons.Pref.Back), contentDescription = stringResource(R.string.action_back))
+            if (glass) {
+                GlassBack(null, onBack)
+            } else {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                    Icon(painterResource(NectarIcons.Pref.Back), contentDescription = stringResource(R.string.action_back))
+                }
             }
             SearchBox(
                 query = query,
@@ -104,7 +117,7 @@ internal fun SettingsSearchPage(
                 inputModifier = Modifier.focusRequester(focus).testTag("settings-search-input"),
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        if (!glass) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -165,7 +178,7 @@ private fun SettingsCardScope.SearchResultRow(hit: SearchHit, query: String, onC
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = ROW_MIN_HEIGHT)
+            .heightIn(min = rowMinHeight())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .testTag("search-hit:${hit.row.key}"),

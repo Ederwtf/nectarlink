@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.restingEdge
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import kotlinx.coroutines.delay
@@ -125,7 +126,7 @@ internal fun LaserPad(
         contentColor = if (laserHeld) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             width = if (laserHeld) 2.dp else 1.dp,
-            color = if (laserHeld) primaryColor else MaterialTheme.colorScheme.outlineVariant,
+            color = if (laserHeld) primaryColor else restingEdge(),
         ),
         modifier = modifier
             .semantics { contentDescription = laserDesc }

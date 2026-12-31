@@ -169,13 +169,13 @@ internal fun App(
     )
 
     state.queueFullNotice?.let { notice ->
-        androidx.compose.material3.AlertDialog(
+        app.nectarlink.android.ui.kit.AlertDialog(
             containerColor = glassModalContainerColor(),
             onDismissRequest = core::dismissQueueFullNotice,
             title = { Text(notice.title) },
             text = { Text(notice.message) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = core::dismissQueueFullNotice) {
+                app.nectarlink.android.ui.kit.TextButton(onClick = core::dismissQueueFullNotice) {
                     Text(stringResource(android.R.string.ok))
                 }
             },

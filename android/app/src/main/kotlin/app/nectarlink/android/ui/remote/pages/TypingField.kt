@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import app.nectarlink.android.ui.kit.fieldColors
+import app.nectarlink.android.ui.kit.fieldShape
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.remote.TypingDiff
@@ -55,6 +57,8 @@ internal fun TypingField(
     // No IME_FLAG_NO_PERSONALIZED_LEARNING here: Gboard turns its voice typing off with it (#52).
     OutlinedTextField(
         value = typed,
+        colors = fieldColors(),
+        shape = fieldShape(),
         onValueChange = { next ->
             val diff = typingDiff(typedOnPc(typed.text), typedOnPc(next.text))
             if (mods().isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&

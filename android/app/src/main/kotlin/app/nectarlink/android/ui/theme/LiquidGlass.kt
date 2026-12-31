@@ -7,6 +7,7 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -121,6 +123,31 @@ fun Modifier.liquidGlass(
                 drawPath(rim, edgeColor, style = stroke)
             }
         }
+}
+
+/**
+ * A pane of the app's glass with [corner] corners, over what [backdrop] records: the tab bar, a
+ * page's bar buttons. Solid where the phone or its owner asks for that ([LocalSolidGlass]), with a
+ * line that's seen.
+ */
+@Composable
+fun Modifier.glassPane(backdrop: GlassBackdrop?, corner: Dp): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val solid = LocalSolidGlass.current
+    val pane = scheme.surfaceContainer
+    return liquidGlass(
+        backdrop = backdrop,
+        enabled = !solid,
+        cornerRadius = corner,
+        tint = pane.copy(alpha = if (dark) Tokens.GLASS_BAR_DARK else Tokens.GLASS_BAR_LIGHT),
+        solidColor = pane,
+        edgeColor = when {
+            solid -> scheme.outline
+            dark -> Color.White.copy(alpha = Tokens.GLASS_EDGE_DARK)
+            else -> Color.Black.copy(alpha = Tokens.GLASS_LINE_LIGHT)
+        },
+    )
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)

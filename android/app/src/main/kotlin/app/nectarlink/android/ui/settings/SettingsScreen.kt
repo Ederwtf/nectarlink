@@ -13,11 +13,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
+import app.nectarlink.android.ui.kit.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -29,7 +28,9 @@ import app.nectarlink.android.ui.kit.BackContent
 import app.nectarlink.android.ui.kit.ConfirmDialog
 import app.nectarlink.android.ui.kit.Covered
 import app.nectarlink.android.ui.kit.LocalOnShow
+import app.nectarlink.android.ui.kit.GlassSegments
 import app.nectarlink.android.ui.kit.PageMove
+import app.nectarlink.android.ui.kit.PageTop
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -65,6 +66,7 @@ import app.nectarlink.android.ui.kit.segmentShape
 import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.shownNames
 import app.nectarlink.android.ui.theme.Appearance
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Motion
@@ -390,7 +392,7 @@ internal fun SettingsScreen(
             }
         }
         val page: @Composable (SettingsPage) -> Unit = { shown ->
-            Box(Modifier.fillMaxSize().padding(top = topInset)) {
+            PageTop(topInset, Modifier.fillMaxSize()) {
                 // The home list keeps its own saved state (its scroll), under its own key.
                 if (shown == SettingsPage.Home) {
                     home(null)
@@ -419,7 +421,7 @@ internal fun SettingsScreen(
         }
         if (twoPane) {
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight().padding(top = topInset)) {
+                PageTop(topInset, Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
                     home(nav.stack.getOrNull(1)?.let { it.takeIf { p -> p.parent() == SettingsPage.Home } })
                 }
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -589,6 +591,7 @@ private fun searchContext(rows: RowContext, appearance: Appearance, state: CoreS
             if (!bloom || artwork || !dynamic) add(SettingRow.WALLPAPER_COLORS)
             if (!bloom || artwork || wallpaper) add(SettingRow.SWATCHES)
             if (!bloom) add(SettingRow.ARTWORK_COLOR)
+            if (appearance.theme == "glass") add(SettingRow.MODE)
             if (appearance.theme != "hive") add(SettingRow.COMB)
             if (appearance.mode == "light" || !(black || appearance.theme == "graphite" || appearance.theme == "hive")) {
                 add(SettingRow.AMOLED)
@@ -671,6 +674,15 @@ internal fun giveUpLabel(minutes: Int): Int = when (minutes) {
 /** A row of up to three choices, one picked. Longer lists open a sheet instead. */
 @Composable
 internal fun Choice(options: List<Pair<String, String>>, selected: String, enabled: Boolean = true, onSelect: (String) -> Unit) {
+    if (LocalGlassTheme.current) {
+        GlassSegments(
+            labels = options.map { it.second },
+            selected = options.indexOfFirst { it.first == selected },
+            onSelect = { onSelect(options[it].first) },
+            enabled = enabled,
+        )
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val graphite = LocalGraphiteTheme.current
     // Graphite's ink and paper are all it has to show which one is picked.

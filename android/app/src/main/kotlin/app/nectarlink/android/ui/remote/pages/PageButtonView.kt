@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.kit.restingEdge
 import app.nectarlink.android.ui.home.ButtonLabel
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.kit.Button
@@ -82,10 +84,10 @@ private fun ButtonInItsLook(face: ButtonFace, tap: () -> Unit, size: RowSize) {
         face.look == ButtonLook.KEY -> KeyFace(
             face,
             tap,
-            border = if (face.on == true) scheme.primary else scheme.outlineVariant,
+            border = if (face.on == true) scheme.primary else restingEdge(),
             color = when {
                 face.on == true -> scheme.secondaryContainer
-                face.waits -> scheme.surfaceContainer
+                face.waits || LocalGlassTheme.current -> scheme.surfaceContainer
                 else -> scheme.surface
             },
         )

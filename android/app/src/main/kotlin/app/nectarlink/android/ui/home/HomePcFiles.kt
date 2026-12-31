@@ -22,8 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,6 +43,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.QuietButton
+import app.nectarlink.android.ui.kit.NectarSheet
 import app.nectarlink.android.R
 import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -52,11 +52,9 @@ import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.PcFolder
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.ui.theme.glassModalContainerColor
-import app.nectarlink.android.ui.theme.glassModalScrimColor
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
+import app.nectarlink.android.ui.kit.FilterChip
 import androidx.compose.runtime.LaunchedEffect
 import app.nectarlink.core.RemoteStorageEntry
 import kotlinx.coroutines.launch
@@ -130,13 +128,7 @@ internal fun PcFilesSheet(
         "Pictures" to stringResource(R.string.pc_files_folder_pictures),
     )
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = glassModalContainerColor(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        scrimColor = glassModalScrimColor(),
-    ) {
+    NectarSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         // Back goes up a folder first, then closes.
         BackHandler(enabled = currentPath.isNotEmpty()) { open(parentRemotePath(currentPath)) }
         Column(
@@ -169,7 +161,7 @@ internal fun PcFilesSheet(
                     )
                 }
                 if (currentPath.isNotEmpty()) {
-                    OutlinedButton(onClick = { open(parentRemotePath(currentPath)) }) {
+                    QuietButton(onClick = { open(parentRemotePath(currentPath)) }) {
                         Text(stringResource(R.string.pc_files_up))
                     }
                     Spacer(Modifier.width(4.dp))

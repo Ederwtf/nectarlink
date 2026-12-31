@@ -54,6 +54,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.font.FontWeight
+import app.nectarlink.android.ui.theme.glassPane
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NavTabIcon
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -66,8 +70,6 @@ import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalHiveTheme
 import app.nectarlink.android.ui.theme.LocalSolidGlass
 import app.nectarlink.android.ui.theme.Motion
-import app.nectarlink.android.ui.theme.Tokens
-import app.nectarlink.android.ui.theme.liquidGlass
 import app.nectarlink.android.ui.theme.liquidGlassCard
 
 /** Where the page has faded out behind the dock, so no label shows half covered. */
@@ -76,8 +78,9 @@ private val FADE_HEIGHT = 128.dp
 /** The share of [FADE_HEIGHT] over which it fades; under that it's the page's colour. */
 private const val FADE_SHARE = 0.55f
 
-/** How much of the page the fade covers under a glass dock: some of it still shows round the glass. */
-private const val GLASS_FADE = 0.86f
+/** The same under a glass bar: only the page's very end, and most of it still shows round the glass. */
+private val GLASS_FADE_HEIGHT = 96.dp
+private const val GLASS_FADE = 0.7f
 
 /** The pill that marks the picked tab: one that slides from the one to the other, wherever they lie. */
 @Stable
@@ -122,6 +125,10 @@ internal fun FloatingBottomPillDock(
     reducedMotion: Boolean,
     backdrop: GlassBackdrop? = null,
 ) {
+    if (isGlass) {
+        GlassTabBar(selectedTab, onSelectTab, homeDot(onlineCount, pairedCount), reducedMotion, backdrop)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val graphite = LocalGraphiteTheme.current
     val dark = scheme.surface.luminance() < 0.5f
@@ -142,27 +149,7 @@ internal fun FloatingBottomPillDock(
     ) {
         Row(
             modifier = Modifier
-                .then(
-                    if (isGlass) {
-                        // The page scrolls on under it, blurred and bent at the rim (Android 13+).
-                        val solid = LocalSolidGlass.current
-                        val bar = scheme.surfaceContainer
-                        Modifier.liquidGlass(
-                            backdrop = backdrop,
-                            enabled = !solid,
-                            cornerRadius = corner,
-                            tint = bar.copy(alpha = if (dark) Tokens.GLASS_BAR_DARK else Tokens.GLASS_BAR_LIGHT),
-                            solidColor = bar,
-                            edgeColor = when {
-                                solid -> scheme.outline
-                                dark -> Color.White.copy(alpha = Tokens.GLASS_EDGE_DARK)
-                                else -> Color.Black.copy(alpha = Tokens.GLASS_LINE_LIGHT)
-                            },
-                        )
-                    } else {
-                        Modifier.liquidGlassCard(cornerRadius = corner, isGlass = false, baseColor = fill, outlineColor = rim)
-                    },
-                )
+                .liquidGlassCard(cornerRadius = corner, isGlass = false, baseColor = fill, outlineColor = rim)
                 .padding(6.dp)
                 .pill(place, pillColor(), if (graphite) 3.dp else 24.dp)
                 .selectableGroup(),
@@ -172,6 +159,85 @@ internal fun FloatingBottomPillDock(
             DockTab(Tab.Home, selectedTab, onSelectTab, homeDot(onlineCount, pairedCount), rail = false) { place.home = it }
             DockTab(Tab.Settings, selectedTab, onSelectTab, dot = null, rail = false) { place.settings = it }
         }
+    }
+}
+
+/** Glass's tab bar: how high it is, how far from the screen's edge, and its tabs. */
+private val BAR_HEIGHT = 62.dp
+private val BAR_EDGE = 21.dp
+private val BAR_INSET = 4.dp
+private val BAR_TAB_WIDTH = 104.dp
+
+/** How solid the picked tab's fill is: enough that the accent on it reads over any page. */
+internal const val PICKED_TAB_FILL = 0.86f
+
+/**
+ * Glass's tab bar: one capsule over the page, which scrolls on under it. Each tab is its icon over
+ * its name, the picked one in the accent on a quiet fill that slides to the next.
+ */
+@Composable
+private fun GlassTabBar(
+    selectedTab: Tab,
+    onSelectTab: (Tab) -> Unit,
+    homeDot: Color?,
+    reducedMotion: Boolean,
+    backdrop: GlassBackdrop?,
+) {
+    val place = rememberPillPlace(selectedTab, reducedMotion)
+    val picked = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (LocalSolidGlass.current) 1f else PICKED_TAB_FILL)
+    // Clear of the phone's own bar, and never nearer the edge than a bar inset like this one is.
+    val below = maxOf(BAR_EDGE, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 6.dp)
+    Box(
+        Modifier.fillMaxWidth().padding(start = BAR_EDGE, end = BAR_EDGE, bottom = below, top = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .glassPane(backdrop, BAR_HEIGHT / 2)
+                .padding(BAR_INSET)
+                .pill(place, picked, BAR_HEIGHT)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassTab(Tab.Home, selectedTab, onSelectTab, homeDot) { place.home = it }
+            GlassTab(Tab.Settings, selectedTab, onSelectTab, dot = null) { place.settings = it }
+        }
+    }
+}
+
+@Composable
+private fun GlassTab(tab: Tab, selectedTab: Tab, onSelectTab: (Tab) -> Unit, dot: Color?, onPlaced: (Rect) -> Unit) {
+    val selected = tab == selectedTab
+    val source = remember { MutableInteractionSource() }
+    // The page shows through the glass a little, so what's not picked is in full strength too.
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val icon = NectarIcons.forTab(if (tab == Tab.Home) NavTabIcon.Home else NavTabIcon.Settings, selected = selected)
+    Column(
+        Modifier
+            .onPlaced { onPlaced(it.boundsInParent()) }
+            .clip(RoundedCornerShape(BAR_HEIGHT / 2))
+            .selectable(
+                selected = selected,
+                interactionSource = source,
+                indication = ripple(),
+                role = Role.Tab,
+                onClick = { onSelectTab(tab) },
+            )
+            .widthIn(min = BAR_TAB_WIDTH)
+            .heightIn(min = BAR_HEIGHT - BAR_INSET * 2)
+            .pressScale(source)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(NectarIconSize.Lg).dot(dot))
+        Text(
+            stringResource(if (tab == Tab.Home) R.string.home_title else R.string.settings_title),
+            color = color,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
 }
 
@@ -221,11 +287,12 @@ private fun homeDot(onlineCount: Int, pairedCount: Int): Color? = when {
 @Composable
 internal fun DockFade(background: Color, modifier: Modifier = Modifier) {
     val page = if (background.alpha == 1f) background else MaterialTheme.colorScheme.surface
-    val most = if (LocalGlassTheme.current && !LocalSolidGlass.current) GLASS_FADE else 1f
+    val glass = LocalGlassTheme.current && !LocalSolidGlass.current
+    val most = if (glass) GLASS_FADE else 1f
     Box(
         modifier
             .fillMaxWidth()
-            .height(FADE_HEIGHT)
+            .height(if (glass) GLASS_FADE_HEIGHT else FADE_HEIGHT)
             .drawBehind { drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0f), FADE_SHARE to page.copy(alpha = most))) },
     )
 }
@@ -243,8 +310,6 @@ private fun DockTab(
     val source = remember { MutableInteractionSource() }
     val color = when {
         selected -> onPillColor()
-        // On glass the page shows through a little: the quieter grey could fade into it.
-        LocalGlassTheme.current && !rail -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val shape = RoundedCornerShape(if (LocalGraphiteTheme.current) 3.dp else 24.dp)

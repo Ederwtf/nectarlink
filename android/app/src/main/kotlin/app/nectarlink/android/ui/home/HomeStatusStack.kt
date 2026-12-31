@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.ui.kit.QuietButton
+import app.nectarlink.android.ui.kit.noticeColor
 import app.nectarlink.android.R
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.mirror.InputService
@@ -249,7 +250,7 @@ internal fun LazyListScope.homeStatusStack(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(wait.message), style = MaterialTheme.typography.bodyMedium)
                 if (wait == AdbState.Wait.DEBUGGING) {
-                    OutlinedButton(onClick = { openDeveloperOptions(context) }) {
+                    QuietButton(onClick = { openDeveloperOptions(context) }) {
                         Text(stringResource(R.string.elevated_open_developer))
                     }
                 }
@@ -273,7 +274,7 @@ internal fun LazyListScope.homeStatusStack(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RequestCard(title: String, text: String, acceptLabel: String, onAccept: () -> Unit, onDecline: () -> Unit) {
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = noticeColor()) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
                 title,
@@ -286,7 +287,7 @@ private fun RequestCard(title: String, text: String, acceptLabel: String, onAcce
             Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onAccept) { Text(acceptLabel) }
-                OutlinedButton(onClick = onDecline) { Text(stringResource(R.string.action_not_now)) }
+                QuietButton(onClick = onDecline) { Text(stringResource(R.string.action_not_now)) }
             }
         }
     }

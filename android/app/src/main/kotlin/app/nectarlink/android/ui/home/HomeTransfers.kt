@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.ui.kit.QuietButton
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalLinks
@@ -274,7 +274,7 @@ private fun TransferRow(
         if (status is TransferStatus.Requested) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { onAccept(transfer.id) }) { Text(stringResource(R.string.action_accept)) }
-                OutlinedButton(onClick = { onCancel(transfer.id) }) { Text(stringResource(R.string.action_decline)) }
+                QuietButton(onClick = { onCancel(transfer.id) }) { Text(stringResource(R.string.action_decline)) }
             }
         }
     }

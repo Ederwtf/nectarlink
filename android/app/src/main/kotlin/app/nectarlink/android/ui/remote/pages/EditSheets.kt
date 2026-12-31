@@ -9,29 +9,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.NectarSheet
 import app.nectarlink.android.R
-import app.nectarlink.android.ui.theme.glassModalContainerColor
-import app.nectarlink.android.ui.theme.glassModalScrimColor
 
 /** Whichever sheet is open while [page] is edited. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditSheets(state: PagesState, page: ControlPage, board: Board, stage: PageStage, onPage: (String) -> Unit) {
     val sheet = state.sheet ?: return
-    ModalBottomSheet(
-        onDismissRequest = { state.sheet = null },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = glassModalContainerColor(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        scrimColor = glassModalScrimColor(),
-    ) {
+    NectarSheet(onDismissRequest = { state.sheet = null }) {
         EditSheetContent(sheet, state, page, board, stage, onPage)
     }
 }

@@ -32,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,6 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.GlassSegments
+import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.kit.Switch
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -237,7 +239,12 @@ internal fun GamepadOptionsPanel(
             ) {
                 Text(stringResource(R.string.home_size_label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 val names = listOf(R.string.home_size_small, R.string.home_size_medium, R.string.home_size_large)
-                SingleChoiceSegmentedButtonRow {
+                if (LocalGlassTheme.current) GlassSegments(
+                    labels = names.map { stringResource(it) },
+                    selected = GamepadOptions.SIZES.indexOf(options.size),
+                    onSelect = { onOptions(options.copy(size = GamepadOptions.SIZES[it])) },
+                    modifier = Modifier.weight(1.6f),
+                ) else SingleChoiceSegmentedButtonRow {
                     GamepadOptions.SIZES.forEachIndexed { i, size ->
                         SegmentedButton(
                             selected = options.size == size,

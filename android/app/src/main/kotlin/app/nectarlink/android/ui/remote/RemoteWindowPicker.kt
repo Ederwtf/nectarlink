@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
+import app.nectarlink.android.ui.kit.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.GlassSegments
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.WaitingBar
@@ -92,7 +94,11 @@ internal fun PcWindowPicker(
         title = { Text(stringResource(R.string.pc_mirror_choose_source)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (canShareWindows) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                if (canShareWindows && LocalGlassTheme.current) GlassSegments(
+                    labels = listOf(stringResource(R.string.pc_mirror_entire_screen), stringResource(R.string.pc_mirror_applications)),
+                    selected = if (screens) 0 else 1,
+                    onSelect = { screens = it == 0 },
+                ) else if (canShareWindows) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     listOf(R.string.pc_mirror_entire_screen, R.string.pc_mirror_applications).forEachIndexed { i, label ->
                         SegmentedButton(
                             selected = screens == (i == 0),

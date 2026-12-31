@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,17 +25,25 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import app.nectarlink.core.TimelineEntry
+import app.nectarlink.core.TimelineKind
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.ui.kit.ConfirmDialog
 import app.nectarlink.android.ui.remote.ControlPcScene
+import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.settings.ChoiceSheet
+import app.nectarlink.android.ui.settings.SettingsLink
+import app.nectarlink.android.ui.settings.SettingsPage
+import app.nectarlink.android.ui.settings.SettingsSection
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
@@ -50,6 +59,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.lang.reflect.Proxy
 
 /**
  * Home and Settings under the dock, a sheet and a question over them, in Glass and Bloom. With
@@ -68,6 +78,20 @@ class MainPicturesTest {
     private lateinit var nav: AppNav
 
     private enum class Over { Nothing, Question, Sheet }
+
+    /** A screen over the main one, as [AppShell] shows it. The webcam's needs a real surface to draw on. */
+    private enum class Tool { Chat, Timeline, Clipboard, Recorder, Deck, Remote, Report, Pairing, Guide }
+
+    private var tool by mutableStateOf<Tool?>(null)
+
+    /** Pairing only looks here. */
+    private val noPairing = Proxy.newProxyInstance(PairingActions::class.java.classLoader, arrayOf(PairingActions::class.java)) { self, method, with ->
+        when (method.name) {
+            "equals" -> self === with?.firstOrNull()
+            "hashCode" -> 0
+            else -> null
+        }
+    } as PairingActions
 
     private var over by mutableStateOf(Over.Nothing)
     private var look by mutableStateOf(Appearance(theme = "glass", mode = "light", dynamicColor = false))
@@ -118,7 +142,7 @@ class MainPicturesTest {
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 ) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        MainRoute(
+                        if (tool == null) MainRoute(
                             core = scene.core,
                             state = scene.core.state.value,
                             nav = nav,
@@ -130,6 +154,7 @@ class MainPicturesTest {
                             starAskedNow = false,
                             onQuitApp = {},
                         )
+                        tool?.let { ToolScreen(it, preferences, snackbar) }
                         when (over) {
                             Over.Nothing -> Unit
                             Over.Question -> ConfirmDialog(
@@ -156,8 +181,26 @@ class MainPicturesTest {
         }
     }
 
+    @Composable
+    private fun ToolScreen(tool: Tool, preferences: Preferences, snackbar: SnackbarHostState) {
+        val core = scene.core
+        val state = core.state.value
+        val pc = ControlPcScene.pc()
+        when (tool) {
+            Tool.Chat -> ChatRoute(pc, core, nav, snackbar)
+            Tool.Timeline -> TimelineRoute(core, state, nav, snackbar)
+            Tool.Clipboard -> ClipboardHistoryRoute(core, state, nav, snackbar)
+            Tool.Recorder -> RecorderRoute(pc, core, state, nav, snackbar)
+            Tool.Deck -> DeckRoute(pc, core, nav, preferences, snackbar)
+            Tool.Remote -> RemoteRoute(pc, core, nav, preferences, snackbar)
+            Tool.Report -> ReportRoute(core, state, nav, snackbar)
+            Tool.Pairing -> PairingRoute(core, state, nav, noPairing)
+            Tool.Guide -> FeaturesGuideRoute(core, state, nav, preferences, snackbar)
+        }
+    }
+
     /** Saves the screen in every look, with whatever window is over it. */
-    private fun take(name: String) {
+    private fun take(name: String, looks: List<Pair<String, Appearance>> = this.looks) {
         for ((lookName, appearance) in looks) {
             compose.runOnUiThread { look = appearance }
             compose.waitForIdle()
@@ -190,6 +233,49 @@ class MainPicturesTest {
         compose.runOnUiThread { nav.tab = Tab.Settings }
         compose.waitForIdle()
         take("settings")
+    }
+
+    @Test
+    fun `the pages of settings`() {
+        start()
+        compose.runOnUiThread { nav.tab = Tab.Settings }
+        val pages = listOf(SettingsSection.APPEARANCE, SettingsSection.SCREEN, SettingsSection.SOUND, SettingsSection.CONNECTION)
+            .map { it.key to SettingsPage.Section(it) } + ("device" to SettingsPage.Device(ControlPcScene.pc().id))
+        for ((name, page) in pages) {
+            compose.runOnUiThread { nav.settingsLink = SettingsLink(page) }
+            compose.waitForIdle()
+            take("page-$name", looks.take(2))
+        }
+        compose.onAllNodes(hasScrollAction())[0].performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.4f) }
+        compose.waitForIdle()
+        take("page-scrolled", looks.take(2))
+    }
+
+    @Test
+    fun `the screens of the tools`() {
+        val now = System.currentTimeMillis() / 1000
+        fun entry(id: Long, kind: TimelineKind, incoming: Boolean, title: String, detail: String) = TimelineEntry(
+            id = id, kind = kind, deviceId = "pc", deviceName = "Studio PC", incoming = incoming, timestamp = now - 600 + id * 60,
+            title = title, detail = detail, target = "", sizeBytes = 482_000uL, durationSecs = 0uL,
+            refId = if (kind == TimelineKind.MESSAGE) "chat:n$id" else null, clipAvailable = false, imageDataUrl = null,
+        )
+        scene.timeline = listOf(
+            entry(4, TimelineKind.MESSAGE, incoming = false, title = "", detail = "Got it, thanks"),
+            entry(3, TimelineKind.FILE, incoming = true, title = "Budget 2027.pdf", detail = ""),
+            entry(2, TimelineKind.MESSAGE, incoming = false, title = "", detail = "Can you send me the budget? I need it for the meeting at four."),
+            entry(1, TimelineKind.MESSAGE, incoming = true, title = "", detail = "The door code is 4821"),
+        )
+        start()
+        for (it in Tool.entries) {
+            val t0 = System.nanoTime()
+            // A file's row on the timeline asks the native library about it, which isn't here.
+            if (it != Tool.Chat) scene.timeline = emptyList()
+            compose.runOnUiThread { tool = it }
+            compose.waitUntil(2_000) { it != Tool.Chat || compose.onAllNodes(hasText("4821", substring = true)).fetchSemanticsNodes().isNotEmpty() || compose.onAllNodes(hasContentDescription("4821", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle()
+            println("PIC ${it.name} ${(System.nanoTime() - t0) / 1_000_000} ms")
+            runCatching { take("tool-${it.name.lowercase()}", looks.take(2)) }.onFailure { e -> println("PIC ${it.name}: $e") }
+        }
     }
 
     @Test

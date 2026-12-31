@@ -492,6 +492,30 @@ fn render_kotlin(tokens: &Value) -> Result<String> {
         ));
     }
     out.push(String::new());
+    out.push("    // Glass's own sizes on the phone (themes.glass.phoneType), smallest last.".into());
+    for step in [
+        "largeTitle",
+        "title1",
+        "title2",
+        "title3",
+        "headline",
+        "body",
+        "subhead",
+        "footnote",
+        "caption",
+        "caption2",
+    ] {
+        let mut name = step.to_owned();
+        name[..1].make_ascii_uppercase();
+        let part = |key: &str| float(&format!("/themes/glass/phoneType/{step}/{key}"));
+        out.push(format!(
+            "    val glass{name} = TypeStep({}f, {}f, {}f)",
+            part("size")?,
+            part("lineHeight")?,
+            part("tracking")?,
+        ));
+    }
+    out.push(String::new());
     out.push("    // Motion: springs for movement, durations only for fades.".into());
     for spring in ["gentle", "standard", "snappy"] {
         let name = spring.to_ascii_uppercase();

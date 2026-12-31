@@ -40,6 +40,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.Color
+import app.nectarlink.android.ui.kit.GlassBarButton
+import app.nectarlink.android.ui.kit.GlassBarGroup
+import app.nectarlink.android.ui.kit.GlassPageBar
+import app.nectarlink.android.ui.theme.GlassBackdrop
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.WhatsNew
 import app.nectarlink.android.ui.WhatsNewDot
@@ -280,4 +287,87 @@ private fun HomeHeaderMenu(
             }
         }
     }
+}
+
+/** Home's large title in Glass; its actions are on the bar over the page ([GlassHomeBar]). */
+@Composable
+internal fun GlassHomeTitle() {
+    Text(
+        stringResource(R.string.home_title),
+        style = MaterialTheme.typography.displaySmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        // The bar's buttons are beside it until it scrolls away.
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = GLASS_ACTIONS_WIDTH, bottom = 4.dp).semantics { heading() },
+    )
+}
+
+/** What [GlassHomeBar]'s two buttons take beside the title. */
+private val GLASS_ACTIONS_WIDTH = 104.dp
+
+/**
+ * Home's bar in Glass: a device to pair, and the rest under More options, on one piece of glass the
+ * page scrolls under. [lifted] once it does; the title comes into the bar when its large one has gone.
+ */
+@Composable
+internal fun GlassHomeBar(
+    lifted: Boolean,
+    titleShown: Boolean,
+    page: Color,
+    backdrop: GlassBackdrop?,
+    canEdit: Boolean,
+    onOpenFeaturesGuide: () -> Unit,
+    onEdit: () -> Unit,
+    onOpenWhatsNew: () -> Unit,
+    onRefresh: () -> Unit,
+    onPairNew: () -> Unit,
+) {
+    val pending by WhatsNew.pending.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    val more = stringResource(R.string.home_more_options)
+    val dotLabel = stringResource(R.string.whats_new_dot)
+    GlassPageBar(
+        title = stringResource(R.string.home_title),
+        titleShown = titleShown,
+        lifted = lifted,
+        page = page,
+        trailing = {
+            GlassBarGroup(backdrop) {
+                GlassBarButton(NectarIcons.QrScanner, stringResource(R.string.home_pair_device), onPairNew)
+                Box {
+                    GlassBarButton(
+                        NectarIcons.MoreVertical,
+                        if (pending) "$more, $dotLabel" else more,
+                        onClick = { open = true },
+                        iconModifier = Modifier.graphicsLayer { rotationZ = 90f },
+                        badge = if (pending) {
+                            { WhatsNewDot(Modifier.align(Alignment.TopEnd)) }
+                        } else {
+                            null
+                        },
+                    )
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.small) {
+                        @Composable
+                        fun item(@StringRes text: Int, @DrawableRes icon: Int, dot: Boolean = false, onPick: () -> Unit) = DropdownMenuItem(
+                            text = { Text(stringResource(text), style = MaterialTheme.typography.bodyLarge) },
+                            leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Lg)) },
+                            trailingIcon = if (dot) {
+                                { WhatsNewDot() }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                open = false
+                                onPick()
+                            },
+                        )
+                        if (canEdit) item(R.string.home_edit, NectarIcons.Edit, onPick = onEdit)
+                        item(R.string.action_refresh, NectarIcons.Refresh, onPick = onRefresh)
+                        item(R.string.update_whats_new, NectarIcons.WhatsNew, dot = pending, onPick = onOpenWhatsNew)
+                        item(R.string.home_guide_title, NectarIcons.Pref.Guide, onPick = onOpenFeaturesGuide)
+                    }
+                }
+            }
+        },
+    )
 }

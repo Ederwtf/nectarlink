@@ -29,7 +29,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,13 +57,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.nectarlink.android.ui.kit.Switch
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.tasks.DeskTask
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.settings.BatteryLimitsControls
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.ui.theme.nectarSwitchColors
 
 /**
  * Customize (#1219): Background, Clock (font and layout), what to show, the to-do
@@ -384,7 +383,6 @@ private fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onC
         Switch(
             checked = checked,
             onCheckedChange = null,
-            colors = nectarSwitchColors(),
         )
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -150,14 +149,13 @@ private fun TextStyle.leftToRight(): TextStyle = copy(textDirection = TextDirect
 private fun LazyPage(title: String, bottomPadding: Dp, onBack: (() -> Unit)?, loaded: Boolean, content: LazyListScope.() -> Unit) {
     val list = rememberLazyListState()
     val lifted by remember(list) { derivedStateOf { list.canScrollBackward } }
-    Column(Modifier.fillMaxSize()) {
-        SettingsTopBar(title = title, onBack = onBack, lifted = lifted)
+    PageUnderBar(bar = { SettingsTopBar(title = title, onBack = onBack, lifted = lifted, backdrop = it) }) { room, page ->
         if (loaded) {
             LazyColumn(
                 state = list,
                 horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
-                modifier = Modifier.fillMaxWidth().weight(1f).testTag("licenses-list"),
+                contentPadding = PaddingValues(start = 16.dp, top = room, end = 16.dp, bottom = bottomPadding),
+                modifier = page.testTag("licenses-list"),
                 content = content,
             )
         }
@@ -192,7 +190,7 @@ private fun NoticeRow(notice: Notice, line: Boolean, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = ROW_MIN_HEIGHT)
+                .heightIn(min = rowMinHeight())
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .testTag("license:${notice.name}"),

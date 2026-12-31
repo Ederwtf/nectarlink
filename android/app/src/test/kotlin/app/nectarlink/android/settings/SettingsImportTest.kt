@@ -182,10 +182,19 @@ class SettingsImportTest {
     @Test
     fun `the app's open screens show the imported settings`() {
         val preferences = Preferences(context)
-        assertTrue(SettingsImport.begin(context, picked("look.mode" to "light", "screen.resolution" to 1080, "sound.pcMedia" to false)))
+        assertTrue(SettingsImport.begin(context, picked("look.theme" to "bloom", "look.mode" to "light", "screen.resolution" to 1080, "sound.pcMedia" to false)))
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals("light", preferences.appearance.value.mode)
         assertEquals(1080, preferences.screenResolution.value)
         assertFalse(preferences.pcMediaNotification.value)
+    }
+
+    @Test
+    fun `a mode doesn't come along to Glass, which goes by the phone`() {
+        val preferences = Preferences(context)
+        assertTrue(SettingsImport.begin(context, picked("look.theme" to "glass", "look.mode" to "light")))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals("glass", preferences.appearance.value.theme)
+        assertEquals("system", preferences.appearance.value.mode)
     }
 }

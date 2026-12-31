@@ -27,15 +27,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
+import app.nectarlink.android.ui.kit.noticeColor
+import app.nectarlink.android.ui.kit.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
+import app.nectarlink.android.ui.kit.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.ui.kit.GlassSegments
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
@@ -75,7 +77,7 @@ import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.kit.ToolTitle
+import app.nectarlink.android.ui.kit.ToolBar
 import app.nectarlink.android.ui.remote.PcMirrorView
 import app.nectarlink.android.ui.remote.VIDEO_BACKDROP
 import app.nectarlink.android.ui.theme.CoversBackdrop
@@ -216,7 +218,7 @@ fun WebcamScreen(
             item {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = noticeColor(),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(20.dp)) {
                         Text(
@@ -523,29 +525,25 @@ private fun RowScope.CameraSwitch(
 /** Back, the PC's name and whether it's online. */
 @Composable
 private fun WebcamHeader(device: Device, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painter = painterResource(NectarIcons.Back),
-                contentDescription = stringResource(R.string.action_back),
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        ToolTitle(
-            tool = stringResource(R.string.action_webcam_pc),
-            deviceName = device.name,
-            online = device.online,
-            modifier = Modifier.weight(1f),
-        )
-    }
+    ToolBar(
+        tool = stringResource(R.string.action_webcam_pc),
+        deviceName = device.name,
+        online = device.online,
+        onBack = onBack,
+    )
 }
 
 /** Which way the video goes: this phone's camera to the PC, or the PC's webcam to this phone. */
 @Composable
 private fun DirectionSelector(pcToPhone: Boolean, onChange: (Boolean) -> Unit) {
+    if (LocalGlassTheme.current) {
+        GlassSegments(
+            labels = listOf(stringResource(R.string.webcam_direction_phone_to_pc), stringResource(R.string.webcam_direction_pc_to_phone)),
+            selected = if (pcToPhone) 1 else 0,
+            onSelect = { onChange(it == 1) },
+        )
+        return
+    }
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         listOf(
             R.string.webcam_direction_phone_to_pc,

@@ -657,6 +657,9 @@ Item {
             }
 
             const modes = ["system", "light", "dark"]
+            Preferences.theme = "glass"
+            compare(choiceWith(page, "appearance", modes), null, "Glass goes by the system, without a choice of its own")
+            Preferences.theme = "bloom"
             clickOption(choiceWith(page, "appearance", modes), "dark")
             compare(Preferences.colorMode, "dark", "one click picks Dark")
             clickOption(choiceWith(page, "appearance", modes), "light")

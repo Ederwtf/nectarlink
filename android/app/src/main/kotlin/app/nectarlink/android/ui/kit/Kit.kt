@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.nectarlink.android.ui.theme.LocalSolidGlass
 import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
@@ -101,6 +102,16 @@ fun Modifier.nectarCard(
     baseColor = color,
     outlineColor = line,
 )
+
+/** What a card that asks or tells something is filled with: in Glass the same as any card, its button has the accent. */
+@Composable
+fun noticeColor(): Color =
+    if (LocalGlassTheme.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.secondaryContainer
+
+/** The line around something large to touch while nothing's going on with it. Glass's stands on its fill. */
+@Composable
+fun restingEdge(): Color =
+    if (LocalGlassTheme.current && !LocalSolidGlass.current) Color.Transparent else MaterialTheme.colorScheme.outlineVariant
 
 /** What a tile or a quiet button on a card is filled with. */
 @Composable

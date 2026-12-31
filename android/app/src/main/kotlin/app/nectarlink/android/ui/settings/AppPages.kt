@@ -20,10 +20,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import app.nectarlink.android.ui.kit.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.ConfirmDialog
@@ -132,17 +132,19 @@ internal fun AppearancePage(env: SettingsEnv) {
         BlockRow(SettingRow.THEME.key) {
             ThemeTiles(appearance.theme) { value -> env.onAppearance { it.copy(theme = value) } }
         }
-        SegmentRow(
-            key = SettingRow.MODE.key,
-            title = stringResource(R.string.settings_mode),
-            options = listOf(
-                "system" to stringResource(R.string.mode_system),
-                "light" to stringResource(R.string.mode_light),
-                "dark" to stringResource(R.string.mode_dark),
-            ),
-            selected = appearance.mode,
-            onSelect = { value -> env.onAppearance { it.copy(mode = value) } },
-        )
+        if (appearance.theme != "glass") {
+            SegmentRow(
+                key = SettingRow.MODE.key,
+                title = stringResource(R.string.settings_mode),
+                options = listOf(
+                    "system" to stringResource(R.string.mode_system),
+                    "light" to stringResource(R.string.mode_light),
+                    "dark" to stringResource(R.string.mode_dark),
+                ),
+                selected = appearance.mode,
+                onSelect = { value -> env.onAppearance { it.copy(mode = value) } },
+            )
+        }
         if (bloomLike && !artwork && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             SwitchRow(
                 key = SettingRow.WALLPAPER_COLORS.key,

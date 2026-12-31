@@ -21,7 +21,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,12 +44,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.kit.NectarSheet
 import app.nectarlink.android.R
 import app.nectarlink.android.core.PHONE_SPEAKER_OUTPUT
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.theme.glassModalContainerColor
-import app.nectarlink.android.ui.theme.glassModalScrimColor
 import app.nectarlink.core.AudioOutputDevice
 import app.nectarlink.core.DeckState
 import app.nectarlink.core.PcOutput
@@ -375,13 +373,7 @@ internal fun WhereItPlaysSheet(
         runCatching { titleFocus.requestFocus() }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = glassModalContainerColor(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        scrimColor = glassModalScrimColor(),
-    ) {
+    NectarSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

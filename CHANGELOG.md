@@ -474,11 +474,13 @@ with **+**.
 
 ### Changed
 
-- **The Glass theme is redrawn, and new installs start with it.** Cards, lists and dialogs are solid and easier to
-  read, in neutral light, dark and black. Only the bars are see-through: the side and title bars on the PC and the
-  dock on the phone, where the page scrolls on under it, blurred. The colour you pick, or your wallpaper's, is the
-  accent. If you already use NectarLink, your theme stays. With battery saver, more contrast or blurs turned off, the
-  phone's dock is solid.
+- **The Glass theme is redrawn, and new installs start with it.** On the PC, the side bar shows the pages' names when
+  there's room, and pages scroll on under a blurred title bar. On the phone, each page has its name in large letters,
+  with a floating tab bar below and round buttons above, and the chat, the deck, Control PC and the other tools share one
+  bar. Cards, lists and dialogs are solid and easy to read, in neutral light, dark and black, and the colour you pick, or
+  your wallpaper's, is the accent. Glass goes light or dark with your system; the other themes keep their own setting.
+  If you already use NectarLink, your theme stays. With battery saver, more contrast or blurs turned off, the phone's
+  bars are solid.
 - **Buttons on the phone answer your finger at once,** one that deletes is red in its question, and one you can't use
   now is an outline.
 - **Smooth animations across the PC app.** Pages come from the way you went in the sidebar and its marker slides

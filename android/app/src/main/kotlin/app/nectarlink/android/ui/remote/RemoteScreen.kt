@@ -18,8 +18,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,8 +32,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -52,9 +48,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,7 +69,8 @@ import app.nectarlink.android.ui.deck.isBlocked
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
-import app.nectarlink.android.ui.kit.ToolTitle
+import app.nectarlink.android.ui.kit.ToolBar
+import app.nectarlink.android.ui.kit.ToolBarButton
 import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.remote.pages.Board
 import app.nectarlink.android.ui.remote.pages.BoardEdits
@@ -525,41 +520,23 @@ fun RemoteScreen(
 /** Back, what this is and which PC it's for, the pencil and the Gamepad. */
 @Composable
 private fun RemoteHeader(device: Device, onBack: () -> Unit, onEdit: (() -> Unit)?, onGamepad: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painter = painterResource(NectarIcons.Back),
-                contentDescription = stringResource(R.string.action_back),
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        ToolTitle(
-            tool = stringResource(if (device.isAndroid) R.string.peer_control else R.string.action_remote_pc),
-            deviceName = device.name,
-            online = device.online,
-            modifier = Modifier.weight(1f),
-        )
-        if (onEdit != null) {
-            IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    painter = painterResource(NectarIcons.Edit),
-                    contentDescription = stringResource(R.string.pages_edit),
-                    modifier = Modifier.size(NectarIconSize.Md),
-                )
+    val gamepad = device.has("input.gamepad")
+    ToolBar(
+        tool = stringResource(if (device.isAndroid) R.string.peer_control else R.string.action_remote_pc),
+        deviceName = device.name,
+        online = device.online,
+        onBack = onBack,
+        trailing = if (onEdit == null && !gamepad) {
+            null
+        } else {
+            {
+                if (onEdit != null) {
+                    ToolBarButton(NectarIcons.Edit, stringResource(R.string.pages_edit), onEdit, size = 40.dp, iconSize = NectarIconSize.Md)
+                }
+                if (gamepad) ToolBarButton(NectarIcons.Gamepad, stringResource(R.string.gamepad_open), onGamepad)
             }
-        }
-        if (device.has("input.gamepad")) {
-            IconButton(onClick = onGamepad) {
-                Icon(
-                    painter = painterResource(NectarIcons.Gamepad),
-                    contentDescription = stringResource(R.string.gamepad_open),
-                )
-            }
-        }
-    }
+        },
+    )
 }
 
 private val TOUCHPAD_ONLY = ControlPages(listOf(PageKinds.fresh(PageKind.TOUCHPAD)))

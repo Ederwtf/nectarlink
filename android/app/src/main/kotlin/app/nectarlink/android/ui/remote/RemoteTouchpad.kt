@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.ui.kit.restingEdge
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.remote.pages.Act
@@ -151,7 +152,7 @@ internal fun TouchpadSurface(
         )
     }
     val primaryColor = MaterialTheme.colorScheme.primary
-    val outlineColor = MaterialTheme.colorScheme.outlineVariant
+    val outlineColor = restingEdge()
     val strip = @Composable {
         if (options.strip != Strip.HIDDEN) {
             ScrollWheelStrip(

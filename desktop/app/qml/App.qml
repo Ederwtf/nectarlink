@@ -396,7 +396,17 @@ QtObject {
         trayTrimTimer.restart()
     }
 
+    // Glass has no light or dark of its own: a mode from another theme, or from before that, or
+    // from a settings file, gives way to the system's.
+    function followSystem() {
+        if (Theme.glass && Preferences.colorMode !== "system")
+            Preferences.colorMode = "system"
+    }
+
     Component.onCompleted: {
+        app.followSystem()
+        Preferences.themeChanged.connect(app.followSystem)
+        Preferences.colorModeChanged.connect(app.followSystem)
         Mirror.windowsChanged.connect(app.syncMirrorWindows)
         Mirror.focusRequested.connect(key => {
             const window = app.openMirrors[key]

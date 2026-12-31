@@ -27,14 +27,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.derivedStateOf
+import app.nectarlink.android.ui.kit.onPageFieldColors
+import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.kit.noticeColor
+import app.nectarlink.android.ui.kit.Switch
 import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.CircularProgressIndicator
 import app.nectarlink.android.ui.kit.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import app.nectarlink.android.ui.kit.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
 import app.nectarlink.android.ui.kit.TextButton
@@ -282,6 +285,7 @@ fun ReportScreen(
                     value = text,
                     onValueChange = { text = it.take(MAX_TEXT) },
                     placeholder = { Text(stringResource(R.string.report_what_hint)) },
+                    colors = if (LocalGlassTheme.current) onPageFieldColors() else null,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
                 )
                 val justNowTitle = stringResource(R.string.report_just_now)
@@ -290,7 +294,6 @@ fun ReportScreen(
                     Switch(
                         checked = justNow,
                         onCheckedChange = { justNow = it },
-                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                         modifier = Modifier.semantics { contentDescription = justNowTitle },
                     )
                 }
@@ -480,7 +483,7 @@ fun CrashCardView(
     onNotNow: () -> Unit,
     onOff: () -> Unit,
 ) {
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = noticeColor()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(if (send == CrashSend.Sent) R.string.crash_card_sent else R.string.crash_card_title),

@@ -20,13 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
+import app.nectarlink.android.ui.kit.AlertDialog
 import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import app.nectarlink.android.ui.kit.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import app.nectarlink.android.ui.kit.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.TextButton

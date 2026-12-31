@@ -20,13 +20,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import app.nectarlink.android.ui.kit.QuietButton
 import app.nectarlink.android.clipboard.looksSecret
 import app.nectarlink.android.core.CapabilityIds
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -576,7 +576,7 @@ internal fun EmptyHomeCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(onClick = onReset) {
+            QuietButton(onClick = onReset) {
                 Text(stringResource(R.string.home_reset))
             }
             Button(onClick = onAddCards) {

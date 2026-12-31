@@ -31,7 +31,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import app.nectarlink.android.ui.kit.QuietButton
+import app.nectarlink.android.ui.kit.noticeColor
+import app.nectarlink.android.ui.kit.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.LocalTextStyle
@@ -103,9 +105,9 @@ internal fun WhatsNewFeaturesGuideCard(
         modifier = Modifier
             .fillMaxWidth()
             .liquidGlassCard(
-                cornerRadius = 24.dp,
+                cornerRadius = if (isGlass) HOME_CARD_RADIUS else 24.dp,
                 isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.secondaryContainer,
+                baseColor = noticeColor(),
             )
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -127,7 +129,7 @@ internal fun WhatsNewFeaturesGuideCard(
             Button(onClick = onOpenGuide) {
                 Text(stringResource(R.string.walkthrough_action_open_guide))
             }
-            OutlinedButton(onClick = onDismiss) {
+            QuietButton(onClick = onDismiss) {
                 Text(stringResource(R.string.action_dismiss))
             }
         }
@@ -143,9 +145,9 @@ internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .liquidGlassCard(
-                cornerRadius = 24.dp,
+                cornerRadius = if (isGlass) HOME_CARD_RADIUS else 24.dp,
                 isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                baseColor = if (isGlass) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -199,9 +201,9 @@ internal fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .liquidGlassCard(
-                cornerRadius = 24.dp,
+                cornerRadius = if (isGlass) HOME_CARD_RADIUS else 24.dp,
                 isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                baseColor = if (isGlass) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -287,7 +289,7 @@ internal fun NoPairedPcCard(
             FilledTonalButton(onClick = onOpenWalkthrough) {
                 Text(stringResource(R.string.guide_open_walkthrough))
             }
-            OutlinedButton(onClick = onOpenFeaturesGuide) {
+            QuietButton(onClick = onOpenFeaturesGuide) {
                 Text(stringResource(R.string.guide_title))
             }
         }
@@ -467,7 +469,7 @@ internal fun RingingBanner(from: String, onStop: () -> Unit) {
 
 @Composable
 internal fun KeyboardBanner(from: String, onStop: () -> Unit) {
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = noticeColor()) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.keyboard_from_pc_banner, from),

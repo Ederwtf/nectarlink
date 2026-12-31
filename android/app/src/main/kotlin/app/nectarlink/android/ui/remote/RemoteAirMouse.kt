@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.nectarlink.android.ui.kit.restingEdge
+import app.nectarlink.android.ui.kit.Switch
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import kotlin.math.abs
@@ -173,7 +174,7 @@ internal fun AirMousePad(
         contentColor = if (aiming) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             width = if (aiming) 2.dp else 1.dp,
-            color = if (aiming) primaryColor else outlineColor,
+            color = if (aiming) primaryColor else restingEdge(),
         ),
         modifier = modifier
             .semantics { contentDescription = airDesc }
@@ -328,14 +329,13 @@ internal fun AirMousePad(
 @Composable
 internal fun KeepAimingCard(air: AirMouse, modifier: Modifier = Modifier) {
     val primaryColor = MaterialTheme.colorScheme.primary
-    val outlineColor = MaterialTheme.colorScheme.outlineVariant
     Surface(
         shape = MaterialTheme.shapes.large,
         color = if (air.locked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = if (air.locked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (air.locked) primaryColor else outlineColor,
+            color = if (air.locked) primaryColor else restingEdge(),
         ),
         modifier = modifier
             .fillMaxWidth()

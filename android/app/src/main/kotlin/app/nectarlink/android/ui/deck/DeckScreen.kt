@@ -39,14 +39,15 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.FilterChip
+import app.nectarlink.android.ui.kit.restingEdge
+import app.nectarlink.android.ui.kit.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import app.nectarlink.android.ui.kit.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
+import app.nectarlink.android.ui.kit.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -97,9 +98,12 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
 import app.nectarlink.android.ui.kit.TextButton
+import app.nectarlink.android.ui.kit.ToolBar
+import app.nectarlink.android.ui.kit.ToolBarButton
 import app.nectarlink.android.ui.kit.ToolTitle
 import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.android.ui.remote.ControlBlocked
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.core.DeckLayout
@@ -271,38 +275,65 @@ fun DeckScreen(
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp),
         ) {
             // Header row: Back, PC name + status dot, Full-screen toggle (hidden when Desk owns full screen)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(NectarIcons.Back),
-                        contentDescription = stringResource(R.string.action_back),
+            if (LocalGlassTheme.current) {
+                ToolBar(
+                    tool = stringResource(R.string.action_deck_pc),
+                    deviceName = device.name,
+                    online = device.online,
+                    onBack = onBack,
+                    trailing = if (embeddedInDesk) {
+                        null
+                    } else {
+                        {
+                            ToolBarButton(
+                                NectarIcons.forFullScreen(fullScreen),
+                                stringResource(if (fullScreen) R.string.deck_exit_fullscreen else R.string.deck_fullscreen),
+                                onClick = { fullScreen = !fullScreen },
+                            )
+                        }
+                    },
+                )
+                if (!isFullScreen && !isLandscape) {
+                    Text(
+                        stringResource(R.string.deck_hint, device.name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.width(4.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    ToolTitle(tool = stringResource(R.string.action_deck_pc), deviceName = device.name, online = device.online)
-                    if (!isFullScreen && !isLandscape) {
-                        Text(
-                            stringResource(R.string.deck_hint, device.name),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(NectarIcons.Back),
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
-                }
-                if (!embeddedInDesk) {
-                    OutlinedButton(
-                        onClick = { fullScreen = !fullScreen },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            stringResource(if (fullScreen) R.string.deck_exit_fullscreen else R.string.deck_fullscreen),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                    Spacer(Modifier.width(4.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        ToolTitle(tool = stringResource(R.string.action_deck_pc), deviceName = device.name, online = device.online)
+                        if (!isFullScreen && !isLandscape) {
+                            Text(
+                                stringResource(R.string.deck_hint, device.name),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (!embeddedInDesk) {
+                        OutlinedButton(
+                            onClick = { fullScreen = !fullScreen },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                stringResource(if (fullScreen) R.string.deck_exit_fullscreen else R.string.deck_fullscreen),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
                 }
             }
@@ -700,8 +731,8 @@ private fun tilePalette(highlighted: Boolean): TilePalette {
         )
     } else {
         TilePalette(
-            bg = scheme.surfaceContainerHigh,
-            border = scheme.outlineVariant,
+            bg = if (LocalGlassTheme.current) scheme.surfaceContainer else scheme.surfaceContainerHigh,
+            border = restingEdge(),
             accent = scheme.primary,
             fg = scheme.onSurface,
             iconWell = scheme.secondaryContainer,
