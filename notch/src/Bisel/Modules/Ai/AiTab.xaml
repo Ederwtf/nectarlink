@@ -4,15 +4,15 @@
              xmlns:ai="clr-namespace:Bisel.Modules.Ai"
              xmlns:theme="clr-namespace:Bisel.Theme"
              xmlns:core="clr-namespace:Bisel.Core">
-    <!-- DataContext: AiState. 712 x 322 body, 19 DIP side inset. -->
+    <!-- DataContext: AiState. Two cards wide. -->
     <UserControl.Resources>
         <ResourceDictionary Source="AiStyles.xaml"/>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="19,2,19,12">
+        <StackPanel Margin="{x:Static theme:PanelMetrics.Page}">
 
             <!-- Usage -->
-            <DockPanel Margin="0,0,0,8">
+            <DockPanel Margin="{x:Static theme:PanelMetrics.Caption}" Height="44">
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="{x:Static theme:Glyphs.Settings}" ToolTip="{core:T ai.ai-settings.tip}"
                         Command="{Binding OpenSettingsCommand}" Height="28" Width="28"/>
                 <Button DockPanel.Dock="Right" Content="{x:Static theme:Glyphs.Refresh}" ToolTip="{core:T ai.refresh-now.tip}" Command="{Binding RefreshCommand}" Height="28" Width="28" Margin="0,0,4,0">
@@ -30,17 +30,16 @@
 
             <ItemsControl ItemsSource="{Binding Providers}" Visibility="{Binding HasProviders, Converter={StaticResource BoolToVis}}">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><UniformGrid Columns="2" Margin="0,0,-12,0"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type ai:AiProviderItem}">
-                        <Border Width="327" Margin="0,0,10,10" Padding="16,12" CornerRadius="14" BorderThickness="1"
-                                Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}">
+                        <Border Margin="0,0,12,12" Padding="16,14" CornerRadius="{x:Static theme:PanelMetrics.Card}" Background="{DynamicResource CardBrush}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
-                                    <Border DockPanel.Dock="Right" CornerRadius="6" Padding="8,2" Background="{DynamicResource AccentSoftBrush}"
+                                    <Border DockPanel.Dock="Right" CornerRadius="10" Padding="8,2" Background="{DynamicResource ControlBrush}"
                                             Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="{Binding Plan}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding Plan}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </Border>
                                     <theme:BaselineRow>
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Title}"/>
@@ -59,14 +58,11 @@
                                             <DataTemplate DataType="{x:Type ai:AiWindowItem}">
                                                 <StackPanel Margin="0,0,0,10" Background="Transparent" ToolTip="{Binding ResetTip}">
                                                     <DockPanel>
-                                                        <TextBlock DockPanel.Dock="Right" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Bottom">
-                                                            <Run Text="{Binding UsedText, Mode=OneWay, StringFormat='{}{0} '}"/><Run Text="{core:T ai.used}" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource TextTertiaryBrush}"/><Run Text="{Binding LeftText, Mode=OneWay, StringFormat='   {0}'}" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                                        </TextBlock>
-                                                        <TextBlock VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis">
-                                                            <Run Text="{Binding Label, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"/><Run Text="{Binding ResetText, Mode=OneWay, StringFormat='   {0}'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"/>
-                                                        </TextBlock>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding UsedText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+                                                        <TextBlock Text="{Binding Label}" FontSize="13"/>
                                                     </DockPanel>
-                                                    <ai:UsageBar Percent="{Binding UsedPercent}" Margin="0,6,0,0"/>
+                                                    <ai:UsageBar Percent="{Binding UsedPercent}" Margin="0,6,0,4"/>
+                                                    <TextBlock Text="{Binding ResetText}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -107,12 +103,11 @@
             </StackPanel>
 
             <!-- Apps -->
-            <DockPanel Margin="0,6,0,8">
+            <DockPanel Margin="{x:Static theme:PanelMetrics.Caption}" Height="44">
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="{x:Static theme:Glyphs.Refresh}" ToolTip="{core:T ai.scan-for-ai-apps.tip}" Command="{Binding RescanCommand}" Height="28" Width="28"/>
-                <TextBlock DockPanel.Dock="Right" Text="{core:T ai.numbered-apps-launch-with-a-hotkey}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBlock Text="{core:T ai.apps}" Style="{StaticResource Title}" VerticalAlignment="Center"/>
             </DockPanel>
-            <TextBlock Text="{Binding HotkeyWarning}" Foreground="{DynamicResource WarningBrush}" FontSize="11" Margin="0,0,0,8" TextWrapping="Wrap">
+            <TextBlock Text="{Binding HotkeyWarning}" Foreground="{DynamicResource WarningBrush}" FontSize="11" Margin="16,0,16,8" TextWrapping="Wrap">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Style.Triggers>
@@ -121,7 +116,7 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <ItemsControl ItemsSource="{Binding Apps}" ItemTemplate="{StaticResource AppTileLarge}" Visibility="{Binding HasApps, Converter={StaticResource BoolToVis}}">
+            <ItemsControl ItemsSource="{Binding Apps}" ItemTemplate="{StaticResource AppTileLarge}" Margin="0,0,-8,0" Visibility="{Binding HasApps, Converter={StaticResource BoolToVis}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>

@@ -36,7 +36,7 @@ public static class UiKit
     }
 
     /// <summary>A row of choices, one of them chosen.</summary>
-    public static FrameworkElement Segments(IReadOnlyList<string> choices, int selected, Action<int> choose) => new SegmentedControl(choices, selected, choose);
+    internal static SegmentedControl Segments(IReadOnlyList<string> choices, int selected, Action<int> choose, IReadOnlyList<string>? names = null) => new(choices, selected, choose, names);
 
     /// <summary>A slider with its value beside it, or with a word at each end. <paramref name="set"/> runs on every step of a drag.</summary>
     public static FrameworkElement SliderBox(int min, int max, int step, int value, Action<int> set, string unit, string? low = null, string? high = null)

@@ -18,7 +18,7 @@ namespace Bisel.Shell;
 public partial class NotchWindow : Window
 {
     public const double WinW = 780, WinH = 440, PanelW = 720, PanelH = 380, PillH = 36, TuckH = 5, PanelR = Theme.PanelMetrics.Radius, MinPillW = 112;
-    internal const double TabW = 44, TabGap = 0;
+    internal const double TabW = 44, TabGap = 2;
 
     nint _hwnd, _prevForeground;
     HwndSource _src = null!;

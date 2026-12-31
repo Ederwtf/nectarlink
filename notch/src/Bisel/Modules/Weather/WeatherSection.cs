@@ -29,14 +29,12 @@ internal static class WeatherSection
         var list = new ListBox { Margin = new Thickness(0, -8, 0, 16), Visibility = Visibility.Collapsed };
         page.Children.Add(list);
 
-        var metric = new RadioButton { Style = (Style)Application.Current.FindResource("SegmentButton"), Content = "°C, m/s", GroupName = "weather-units", FontSize = 12, IsChecked = set.Units == WeatherUnits.Metric };
-        var imperial = new RadioButton { Style = (Style)Application.Current.FindResource("SegmentButton"), Content = "°F, mph", GroupName = "weather-units", FontSize = 12, IsChecked = set.Units == WeatherUnits.Imperial };
-        void Units(WeatherUnits u) { set.Units = u; ctx.Settings.Save("weather", set); svc.Reformat(); }
-        metric.Checked += (_, _) => Units(WeatherUnits.Metric);
-        imperial.Checked += (_, _) => Units(WeatherUnits.Imperial);
-        var units = new StackPanel { Orientation = Orientation.Horizontal };
-        units.Children.Add(metric);
-        units.Children.Add(imperial);
+        var units = UiKit.Segments(["°C, m/s", "°F, mph"], set.Units == WeatherUnits.Imperial ? 1 : 0, i =>
+        {
+            set.Units = i == 1 ? WeatherUnits.Imperial : WeatherUnits.Metric;
+            ctx.Settings.Save("weather", set);
+            svc.Reformat();
+        });
         page.Children.Add(UiKit.Row(L.T("weather.settings.units"), null, units));
 
         page.Children.Add(UiKit.Row(L.T("weather.settings.show-in-the-pill"), L.T("weather.settings.show-in-the-pill.hint"),

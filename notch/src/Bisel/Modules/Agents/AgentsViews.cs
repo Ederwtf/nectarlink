@@ -16,7 +16,7 @@ internal static class AgentsViews
     public static string StatusBrush(AgentStatus s) => s switch
     {
         AgentStatus.NeedsYou => "WarningBrush",
-        AgentStatus.Working => "AccentBrush",
+        AgentStatus.Working => "AccentTextBrush",
         AgentStatus.Done => "TextSecondaryBrush",
         _ => "TextTertiaryBrush",
     };
@@ -67,14 +67,8 @@ internal static class AgentsViews
     }
 
     /// <summary>A rounded row that lights up under the pointer.</summary>
-    public static Border Hover(UIElement child)
-    {
-        var b = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 4), Child = child };
-        b.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
-        b.MouseEnter += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "ControlHoverBrush");
-        b.MouseLeave += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
-        return b;
-    }
+    public static Border Hover(UIElement child) =>
+        new Border { Style = (Style)Application.Current.FindResource("ListRow"), Child = child };
 
     public static Button IconButton(string glyph, string tip, Action click)
     {
@@ -110,7 +104,7 @@ internal static class AgentsViews
         var label = UiKit.Text(L.T("agents.today"), "Muted");
         var value = UiKit.Text(today.ToString(), "Muted");
         value.HorizontalAlignment = HorizontalAlignment.Right;
-        var g = new Grid { Margin = new Thickness(10, 0, 10, 6), Background = Brushes.Transparent, ToolTip = L.T("agents.every-claude-code-session-today.tip") + "\n" + PriceNote };
+        var g = new Grid { Margin = new Thickness(16, 0, 16, 8), Background = Brushes.Transparent, ToolTip = L.T("agents.every-claude-code-session-today.tip") + "\n" + PriceNote };
         g.Children.Add(label);
         g.Children.Add(value);
         return g;
@@ -118,20 +112,19 @@ internal static class AgentsViews
 
     public static UIElement Row(AgentsModule module, AgentsState st, AgentSession s, UIElement? below = null, Dictionary<AgentSession, TextBlock>? lines = null)
     {
-        var icon = UiKit.Glyph(s.Status == AgentStatus.Done ? Glyphs.Accept : AgentsModule.Icon, 14, StatusBrush(s.Status));
+        var icon = UiKit.Glyph(s.Status == AgentStatus.Done ? Glyphs.Accept : AgentsModule.Icon, 16, StatusBrush(s.Status));
         icon.HorizontalAlignment = HorizontalAlignment.Center;
         icon.VerticalAlignment = VerticalAlignment.Center;
-        var tile = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(6), Child = icon };
-        tile.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+        var tile = new Border { Style = (Style)Application.Current.FindResource("RowIcon"), Child = icon };
 
-        var name = new TextBlock { Text = s.Title.Length > 0 ? s.Title : s.Name, FontSize = 12, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = s.Cwd.Length > 0 ? s.Cwd : null };
+        var name = new TextBlock { Text = s.Title.Length > 0 ? s.Title : s.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = s.Cwd.Length > 0 ? s.Cwd : null };
         var meta = UiKit.Text(Meta(s, doing: true), "Muted");
         if (lines is not null) lines[s] = meta;
         meta.TextWrapping = TextWrapping.NoWrap;
         meta.TextTrimming = TextTrimming.CharacterEllipsis;
         meta.Margin = new Thickness(0, 2, 0, 0);
         if (s.Status == AgentStatus.NeedsYou) meta.SetResourceReference(TextBlock.ForegroundProperty, "WarningBrush");
-        var text = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var text = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(name);
         text.Children.Add(meta);
 
@@ -186,7 +179,7 @@ internal sealed class AgentsTab : Grid
     {
         _module = module;
         _st = st;
-        Margin = new Thickness(19, 2, 19, 0);
+        Margin = PanelMetrics.List with { Top = 6 };
         _empty = Placeholder.Create(AgentsModule.Icon, L.T("agents.no-agents-running"), "");
         if (_empty is Panel p)
         {
@@ -254,10 +247,10 @@ internal sealed class AgentsTab : Grid
         if (_st.Sessions.Count > 0 && AgentsViews.TodayLine(_st) is { } today) _rows.Children.Add(today);
         foreach (var s in _st.Sessions) _rows.Children.Add(AgentsViews.Row(_module, _st, s, Processes(s), _lines));
         if (left.Count == 0) return;
-        var header = new TextBlock { Text = L.T("agents.left-running"), FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 0, 0) };
+        var header = new TextBlock { Text = L.T("agents.left-running"), FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(16, 8, 0, 0) };
         _rows.Children.Add(header);
         var hint = UiKit.Text(L.T("agents.started-by-agents-whose-shell-or"), "Muted");
-        hint.Margin = new Thickness(2, 2, 0, 8);
+        hint.Margin = new Thickness(16, 2, 0, 8);
         _rows.Children.Add(hint);
         foreach (var g in left) _rows.Children.Add(AgentsViews.Hover(GroupRow(g)));
     }
@@ -284,7 +277,7 @@ internal sealed class AgentsTab : Grid
         AutomationProperties.SetName(toggle, toggle.ToolTip as string);
         toggle.Click += (_, _) => { s.Expanded = !s.Expanded; Render(); };
 
-        var panel = new StackPanel { Margin = new Thickness(32, 4, 0, 0) };
+        var panel = new StackPanel { Margin = new Thickness(44, 6, 0, 0) };
         panel.Children.Add(toggle);
         if (s.Expanded)
             foreach (var g in groups)

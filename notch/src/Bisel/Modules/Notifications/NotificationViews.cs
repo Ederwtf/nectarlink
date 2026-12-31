@@ -19,7 +19,7 @@ internal static class NotificationSegments
     /// <summary>Pill and game bar: bell and unread count. Collapsed while everything is read.</summary>
     public static FrameworkElement Unread(NotificationsState st)
     {
-        var bell = UiKit.Glyph(NotifyIcons.Bell, 12, "AccentBrush");
+        var bell = UiKit.Glyph(NotifyIcons.Bell, 12, "TextPrimaryBrush");
         bell.VerticalAlignment = VerticalAlignment.Center;
         var count = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 0, 0) };
         UiKit.Bind(count, TextBlock.TextProperty, st, nameof(NotificationsState.UnreadText));

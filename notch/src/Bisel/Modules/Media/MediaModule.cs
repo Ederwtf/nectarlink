@@ -8,7 +8,7 @@ namespace Bisel.Modules.Media;
 /// <summary>
 /// Now playing from Windows media sessions. The provider (thread pool, event driven) posts typed events; this class applies them
 /// to <see cref="MediaState"/> on the UI thread and interpolates the progress locally at 1 Hz only while the panel shows Home or
-/// Media. While collapsed there is no module timer. A theme can use the same timeline for its progress indicator.
+/// Media. While collapsed there is no module timer.
 /// </summary>
 public sealed class MediaModule : INotchModule, ICadenceAware
 {
@@ -19,13 +19,7 @@ public sealed class MediaModule : INotchModule, ICadenceAware
     bool _fast, _canSeekCap;
     double _rate = 1;
 
-    readonly Action<ImageSource?> _show;
-
-    public MediaModule()
-    {
-        _m = new MediaState(this);
-        _show = ShowArtwork;
-    }
+    public MediaModule() => _m = new MediaState(this);
 
     public void Initialize(ModuleContext ctx)
     {
@@ -35,7 +29,7 @@ public sealed class MediaModule : INotchModule, ICadenceAware
         _ticker.Tick += (_, _) => RefreshProgress();
 
         ctx.Tabs.Register(new TabDescriptor("media", L.T("media.name"), Glyphs.Music, 10, () => new MediaTab(_m, ctx.Shell), () => !_m.HasSession));
-        ctx.Cards.Register(new CardDescriptor("media", L.T("media.now-playing"), 20, () => new MediaCard(_m, ctx.Shell), DefaultSize: CardSize.Medium));
+        ctx.Cards.Register(new CardDescriptor("media", L.T("media.now-playing"), 8, () => new MediaCard(_m, ctx.Shell), DefaultSize: CardSize.Medium));
         ctx.Segments.Register(new SegmentDescriptor("media.pill", SegmentSlot.PillLeft, 10, () => MediaSegments.Pill(_m)));
         ctx.Segments.Register(new SegmentDescriptor("media.game", SegmentSlot.GameBar, 10, () => MediaSegments.Game(_m),
             L.T("media.now-playing"), L.T("media.title-and-artist-only-while-something")));
@@ -51,7 +45,6 @@ public sealed class MediaModule : INotchModule, ICadenceAware
             if (e.PropertyName is nameof(MediaState.HasSession) or nameof(MediaState.IsPlaying) or nameof(MediaState.HasTimeline)) UpdateTicker();
             if (e.PropertyName is nameof(MediaState.HasSession) or nameof(MediaState.IsPlaying) or nameof(MediaState.Title) or nameof(MediaState.Artist) or nameof(MediaState.AppName)) SetStates();
             if (e.PropertyName is nameof(MediaState.HasSession) or nameof(MediaState.IsPlaying) or nameof(MediaState.Artwork)) RefreshProgress();
-            if (e.PropertyName is nameof(MediaState.IsPlaying) or nameof(MediaState.ThemedArtwork)) _provider.SetPill(_m.IsPlaying && _m.ThemedArtwork is not null);
         };
         ctx.States.Register(_playing);
         ctx.States.Register(_paused);
@@ -76,32 +69,47 @@ public sealed class MediaModule : INotchModule, ICadenceAware
         _playing.Renew();
     }
 
-    void SetArtwork()
-    {
-        var playing = _m.HasSession && _m.IsPlaying;
-        var rate = playing && _m.HasTimeline && _m.Duration > TimeSpan.Zero ? _rate / _m.Duration.TotalSeconds : 0;
-        _playing.SetValue(_m.HasSession ? new(_m.Artwork, playing, _m.Progress, rate, rate > 0 ? Environment.TickCount64 : 0, _show) : default);
-    }
-
-    void ShowArtwork(ImageSource? picture) => _m.ThemedArtwork = picture;
+    void SetArtwork() => _playing.SetValue(_m.HasSession ? new(_m.Artwork, _m.IsPlaying) : default);
 
     void SeedDemo()
     {
         _m.IsAvailable = _m.IsReady = _m.HasTimeline = true;
-        _m.Title = "Midnight City";
-        _m.Artist = "M83";
+        _m.Title = "Luz de tarde";
+        _m.Artist = "Los Faroles";
+        _m.Album = "Azoteas";
+        _m.Artwork = DemoArt(300);
+        _m.Glow = DemoArt(12);
         _m.IsPlaying = true;
         _m.Position = TimeSpan.FromSeconds(72);
         _m.Duration = TimeSpan.FromSeconds(243);
         _m.LastTimelineUpdate = DateTimeOffset.Now;
         _rate = 0; // frozen at 1:12 so snapshots are stable
-        _m.AppName = "Spotify";
-        _m.Sessions.Add(new("spotify", "Spotify", "Spotify"));
-        _m.Sessions.Add(new("ytm", "YouTube Music", "YouTube Music"));
-        _m.Sessions.Add(new("chrome", "Chrome", "Chrome"));
-        _m.SelectedSessionId = "spotify";
+        _m.AppName = "Música";
+        _m.Sessions.Add(new("music", "Música", "Música"));
+        _m.Sessions.Add(new("phone", "NectarLink", "NectarLink"));
+        _m.SelectedSessionId = "music";
         _m.HasSession = true;
         RefreshProgress();
+    }
+
+    /// <summary>A made-up cover: an evening sky.</summary>
+    static ImageSource DemoArt(int size)
+    {
+        var pixels = new byte[size * size * 4];
+        (double, double, double)[] sky = [(58, 38, 112), (190, 72, 122), (250, 150, 92), (255, 214, 140)];
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                double t = (double)y / size * 3, dx = (double)x / size - 0.64, dy = (double)y / size - 0.6;
+                var (a, b, f) = (sky[Math.Min(3, (int)t)], sky[Math.Min(3, (int)t + 1)], t % 1);
+                var sun = Math.Clamp((0.17 - Math.Sqrt(dx * dx + dy * dy)) * size, 0, 1);
+                byte Mix(double from, double to, double light) => (byte)((from + (to - from) * f) * (1 - sun) + light * sun);
+                var i = (y * size + x) * 4;
+                (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = (Mix(a.Item3, b.Item3, 214), Mix(a.Item2, b.Item2, 240), Mix(a.Item1, b.Item1, 255), 255);
+            }
+        var art = System.Windows.Media.Imaging.BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
+        art.Freeze();
+        return art;
     }
 
     public void SetCadence(Cadence cadence)
@@ -145,7 +153,9 @@ public sealed class MediaModule : INotchModule, ICadenceAware
         _m.Artist = e.Artist;
         _m.Album = e.Album;
         _m.AppName = e.App;
+        _m.AppIcon = e.Icon;
         _m.Artwork = e.Artwork;
+        _m.Glow = e.Glow;
     }
 
     void Apply(MediaPlayback e)
@@ -176,7 +186,7 @@ public sealed class MediaModule : INotchModule, ICadenceAware
         _m.HasSession = false;
         _m.IsPlaying = false;
         _m.Title = _m.Artist = _m.Album = _m.AppName = "";
-        _m.Artwork = null;
+        _m.Artwork = _m.Glow = _m.AppIcon = null;
         _m.Position = _m.Duration = TimeSpan.Zero;
         _m.HasTimeline = _m.CanSeek = false;
         _canSeekCap = false;

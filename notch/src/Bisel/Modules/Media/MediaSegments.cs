@@ -6,7 +6,7 @@ using Bisel.Theme;
 
 namespace Bisel.Modules.Media;
 
-/// <summary>Pill, glance and game bar views of the Media module. Built in code: no XAML parse on the cold start path.</summary>
+/// <summary>Pill and game bar views of the Media module. Built in code: no XAML parse on the cold start path.</summary>
 internal static class MediaSegments
 {
     const string NoteGlyph = "";
@@ -36,20 +36,6 @@ internal static class MediaSegments
         p.Children.Add(title);
         p.Children.Add(artist);
         return UiKit.BindVisible(p, m, nameof(MediaState.HasSession));
-    }
-
-    /// <summary>Glance strip: accent note glyph and "Title  ·  Artist" while something plays.</summary>
-    public static FrameworkElement Glance(MediaState m)
-    {
-        var glyph = UiKit.Glyph(NoteGlyph, 11, "AccentBrush");
-        glyph.VerticalAlignment = VerticalAlignment.Center;
-        glyph.Margin = new Thickness(0, 0, 7, 0);
-        var text = new TextBlock { FontSize = 11, MaxWidth = 340, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        UiKit.Bind(text, TextBlock.TextProperty, m, nameof(MediaState.NowPlayingText));
-        var p = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        p.Children.Add(glyph);
-        p.Children.Add(text);
-        return UiKit.BindVisible(p, m, nameof(MediaState.IsNowPlaying));
     }
 
     /// <summary>Game bar: the same text line, no artwork. Font size comes from the bar.</summary>

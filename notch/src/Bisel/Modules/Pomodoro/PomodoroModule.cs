@@ -188,15 +188,10 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
         top.Children.Add(buttons);
         top.Children.Add(new BaselineRow { Children = { time, status } });
 
-        var presets = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-2, 8, -2, 0) };
-        var radios = new Dictionary<int, RadioButton>();
-        foreach (var m in Presets)
-        {
-            var rb = new RadioButton { Style = (Style)Application.Current.FindResource("SegmentButton"), Content = m.ToString(), GroupName = "timer-preset", FontSize = 12, ToolTip = L.P("timer.minutes-tip", m) };
-            rb.Click += (_, _) => SetMinutes(m);
-            radios[m] = rb;
-            presets.Children.Add(rb);
-        }
+        var presets = UiKit.Segments([.. Presets.Select(m => m.ToString())], Array.IndexOf(Presets, _st.Minutes), i => SetMinutes(Presets[i]),
+            [.. Presets.Select(m => L.P("timer.minutes-tip", m))]);
+        presets.HorizontalAlignment = HorizontalAlignment.Left;
+        presets.Margin = new Thickness(0, 10, 0, 0);
 
         // Transparent background so the wheel works anywhere on the card body.
         var root = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Background = System.Windows.Media.Brushes.Transparent };
@@ -211,7 +206,7 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
         void Sync()
         {
             play.Content = _st.IsRunning ? Glyphs.Pause : Glyphs.Play;
-            foreach (var (m, rb) in radios) rb.IsChecked = m == _st.Minutes;
+            presets.Select(Array.IndexOf(Presets, _st.Minutes));
         }
         _st.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(TimerState.IsRunning) or nameof(TimerState.Minutes)) Sync(); };
         Sync();
@@ -221,7 +216,7 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
     /// <summary>Pill and game bar: clock glyph and the time left, collapsed while no timer is active.</summary>
     internal FrameworkElement Segment(bool gap)
     {
-        var glyph = UiKit.Glyph(Clock, 12, "AccentBrush");
+        var glyph = UiKit.Glyph(Clock, 12, "TextPrimaryBrush");
         glyph.VerticalAlignment = VerticalAlignment.Center;
         glyph.Margin = new Thickness(0, 0, 5, 0);
         var text = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };

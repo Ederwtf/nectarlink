@@ -27,6 +27,8 @@ public static class PanelMetrics
     public static readonly CornerRadius Row = new(RowRadius);
     /// <summary>Margin of a tab whose content fills it: <see cref="Gap"/> from the panel's sides and bottom.</summary>
     public static readonly Thickness Page = new(Gap - TabHostInset, 0, Gap - TabHostInset, Gap);
+    /// <summary><see cref="Page"/> for a list, which goes on under the panel's bottom edge.</summary>
+    public static readonly Thickness List = Page with { Bottom = 0 };
     /// <summary>Side margin that brings a caption or header inside a <see cref="Page"/> back to <see cref="TextInset"/>.</summary>
     public static readonly Thickness Caption = new(TextInset - Gap, 0, TextInset - Gap, 0);
 }

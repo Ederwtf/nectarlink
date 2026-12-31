@@ -140,12 +140,7 @@ public sealed class VolumeModule : INotchModule, ICadenceAware
         root.Children.Add(none);
         root.MouseWheel += (_, e) =>
         {
-            if (_st.IsAvailable)
-            {
-                SetLevel(_st.Level + Math.Sign(e.Delta) * 2);
-                // The slider moves for the wheel, also where the pointer is not on it: the user moved it.
-                if (Bisel.Shell.Grip.Of(slider) is { } grip) Bisel.Shell.Grip.Moved(grip);
-            }
+            if (_st.IsAvailable) SetLevel(_st.Level + Math.Sign(e.Delta) * 2);
             e.Handled = true;
         };
 

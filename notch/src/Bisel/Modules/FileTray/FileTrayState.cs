@@ -15,7 +15,6 @@ public sealed partial class TrayItem : ObservableObject
         Name = n.Length > 0 ? n : path;
     }
 
-    internal string? From { get; set; }
     public string Path { get; }
     public string Name { get; }
 
@@ -35,8 +34,6 @@ public sealed partial class FileTrayState : ObservableObject
     public ObservableCollection<TrayItem> Items { get; } = new();
     /// <summary>Latest few items for the Home card.</summary>
     public ObservableCollection<TrayItem> Recent { get; } = new();
-    /// <summary>Phone sharing, shown in the Files tab in place of the tray while open.</summary>
-    public PhoneShareState Share { get; } = new();
 
     [ObservableProperty] int _count;
     [ObservableProperty] string _countText = L.T("filetray.no-files");

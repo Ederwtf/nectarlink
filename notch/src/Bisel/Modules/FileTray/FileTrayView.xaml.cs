@@ -15,49 +15,21 @@ public partial class FileTrayView : UserControl
     readonly FileTrayService _svc;
     readonly FileTrayState _state;
     readonly IShell _shell;
-    readonly PhoneShareService _share;
     IDisposable? _menuHold;
     Point? _dragStart;
     Window? _window;
 
-    public FileTrayView(FileTrayService svc, FileTrayState state, IShell shell, PhoneShareService share)
+    public FileTrayView(FileTrayService svc, FileTrayState state, IShell shell)
     {
         _svc = svc;
         _state = state;
         _shell = shell;
-        _share = share;
         DataContext = state;
         InitializeComponent();
-        TransferHost.Child = ShareControls.Strip(svc.Context.Transfer);
-        // The sharing view is built the first time it opens, keeping the tab factory cheap.
-        if (state.Share.IsOpen) EnsureShareView();
-        else state.Share.PropertyChanged += OnShareChanged;
         // Ctrl+V reaches the window only while the panel has the keyboard (an explicit summon); the tray never takes it.
         Loaded += (_, _) => { _window = Window.GetWindow(this); if (_window is not null) _window.PreviewKeyDown += OnWindowKey; };
         Unloaded += (_, _) => { if (_window is not null) _window.PreviewKeyDown -= OnWindowKey; _window = null; };
     }
-
-    void OnShareChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName != nameof(PhoneShareState.IsOpen) || !_state.Share.IsOpen) return;
-        _state.Share.PropertyChanged -= OnShareChanged;
-        EnsureShareView();
-    }
-
-    void EnsureShareView() => ShareHost.Child ??= new PhoneShareView(_share, _state.Share);
-
-    void OnShare(object sender, RoutedEventArgs e) { _share.Open(); }
-    void OnShareBack(object sender, RoutedEventArgs e) { _share.Close(); }
-    void OnShareStop(object sender, RoutedEventArgs e) { _share.Stop(); }
-
-    // ---------- drop target (events stay unhandled so the shell keeps its own drop logic) ----------
-
-    void OnDrag(object sender, DragEventArgs e)
-    {
-        if (e.Data.GetDataPresent(DataFormats.FileDrop)) DropOverlay.Visibility = Visibility.Visible;
-    }
-
-    void OnDragLeave(object sender, DragEventArgs e) => DropOverlay.Visibility = Visibility.Collapsed;
 
     // ---------- drag out ----------
 
@@ -102,7 +74,6 @@ public partial class FileTrayView : UserControl
     void OnOpen(object sender, RoutedEventArgs e) { if (Item(sender) is { IsMissing: false } it) _svc.Open(it); }
     void OnReveal(object sender, RoutedEventArgs e) { if (Item(sender) is { IsMissing: false } it) _svc.Reveal(it); }
     void OnExport(object sender, RoutedEventArgs e) { if (Item(sender) is { IsMissing: false } it) ExportTo([it]); }
-    void OnShareOne(object sender, RoutedEventArgs e) { if (Item(sender) is { IsMissing: false, IsFolder: false } it) _share.OpenWith(it); }
     void OnRemove(object sender, RoutedEventArgs e) { if (Item(sender) is { } it) _svc.Remove(it); }
 
     void OnCopyPath(object sender, RoutedEventArgs e)
@@ -119,12 +90,11 @@ public partial class FileTrayView : UserControl
         PreparePaste(menu);
         if (menu.Tag is MenuItem previous) menu.Items.Remove(previous);
         menu.Tag = null;
-        if (menu.DataContext is not TrayItem { IsMissing: false, IsFolder: false } item || !File.Exists(item.Path)) return;
-        var targets = _svc.Context.ShareRoutes.Items.SelectMany(r => r.File(item.Path)).ToArray();
-        if (ShareControls.Menu(targets) is { } send)
+        if (menu.DataContext is not TrayItem { IsMissing: false } item) return;
+        if (_svc.Context.Phones.Menu(p => p.SendFiles([item.Path])) is { } send)
         {
             menu.Tag = send;
-            menu.Items.Insert(4, send);
+            menu.Items.Insert(3, send);
         }
     }
 
@@ -152,7 +122,7 @@ public partial class FileTrayView : UserControl
     internal bool TryPasteKey(Key key, ModifierKeys mods)
     {
         if (key != Key.V || mods != ModifierKeys.Control) return false;
-        if (!_shell.HasKeyboard || !IsVisible || _state.Share.IsOpen) return false;
+        if (!_shell.HasKeyboard || !IsVisible) return false;
         if (Keyboard.FocusedElement is TextBoxBase or PasswordBox) return false;
         _svc.Paste();
         return true;

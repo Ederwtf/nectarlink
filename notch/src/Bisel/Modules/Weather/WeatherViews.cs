@@ -61,7 +61,7 @@ internal sealed class WeatherCard : Grid
     readonly WeatherState _s;
     readonly FrameworkElement _ready, _noPlace, _loading, _error;
     readonly UniformGrid _days = new() { Rows = 1, VerticalAlignment = VerticalAlignment.Center };
-    readonly TextBlock _place = new() { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 6, 0, 0) };
+    readonly TextBlock _place = new() { FontSize = 11, Padding = new Thickness(0, 0, 20, 0), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 6, 0, 0) };
     readonly TextBlock _errorText = UiKit.Text("", "Muted");
 
     public WeatherCard(WeatherState state, WeatherService svc, IShell shell)
@@ -109,13 +109,14 @@ internal sealed class WeatherCard : Grid
         var root = new Grid();
         root.ColumnDefinitions.Add(new ColumnDefinition());
         root.ColumnDefinitions.Add(new ColumnDefinition());
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var open = new Button { Style = (Style)Application.Current.FindResource("IconButton"), Content = Glyphs.Link, Width = 24, Height = 24, ToolTip = L.T("weather.open-on-yr-no.tip"),
-            VerticalAlignment = VerticalAlignment.Top };
+        // The forecast's source, which its license asks to name; it opens the place there.
+        var open = new Button { Style = (Style)Application.Current.FindResource("LinkButton"), Content = "Yr", FontSize = 11, ToolTip = L.T("weather.open-on-yr-no.tip"),
+            VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right };
+        open.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "TextTertiaryBrush");
+        System.Windows.Automation.AutomationProperties.SetName(open, L.T("weather.open-on-yr-no.tip"));
         open.Click += (_, _) => { svc.OpenYr(); shell.ClosePanel(); };
-        Grid.SetColumn(open, 2);
-        root.Children.Add(open);
+        Grid.SetColumnSpan(open, 2);
 
         // Now: icon, temperature and condition, then the place line.
         var now = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -139,6 +140,7 @@ internal sealed class WeatherCard : Grid
 
         Grid.SetColumn(_days, 1);
         root.Children.Add(_days);
+        root.Children.Add(open);
         SizeChanged += (_, _) =>
         {
             var small = ActualWidth < 300;
@@ -155,7 +157,7 @@ internal sealed class WeatherCard : Grid
         var name = UiKit.Text(d.Name, "Muted");
         name.HorizontalAlignment = HorizontalAlignment.Center;
         p.Children.Add(name);
-        var img = WeatherIcons.Image(30);
+        var img = WeatherIcons.Image(32);
         img.Source = WeatherIcons.Get(d.Symbol);
         img.Margin = new Thickness(0, 3, 0, 3);
         p.Children.Add(img);

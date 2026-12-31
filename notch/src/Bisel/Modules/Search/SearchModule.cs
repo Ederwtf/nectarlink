@@ -86,7 +86,7 @@ public sealed class SearchModule : INotchModule, ICadenceAware
         var prompt = new TextBlock { Text = L.T("search.name"), FontSize = 13, Margin = new Thickness(37, 0, 0, 0) };
         prompt.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
         foreach (var t in new[] { icon, prompt }) { t.VerticalAlignment = VerticalAlignment.Center; t.HorizontalAlignment = HorizontalAlignment.Left; t.IsHitTestVisible = false; }
-        var top = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        var top = new Grid { Margin = new Thickness(0, 6, 0, 8) };
         top.Children.Add(box);
         top.Children.Add(icon);
         top.Children.Add(prompt);
@@ -100,7 +100,7 @@ public sealed class SearchModule : INotchModule, ICadenceAware
         _none.HorizontalAlignment = HorizontalAlignment.Center;
         _none.Margin = new Thickness(0, 24, 0, 0);
 
-        var root = new Grid { Margin = new Thickness(19, 2, 19, 0) };
+        var root = new Grid { Margin = PanelMetrics.List };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition());
         root.Children.Add(top);
@@ -132,15 +132,14 @@ public sealed class SearchModule : INotchModule, ICadenceAware
 
     ListBoxItem Row(SearchSource src, SearchHit hit)
     {
-        var glyph = UiKit.Glyph(src.Glyph, 14, "AccentBrush");
+        var glyph = UiKit.Glyph(src.Glyph, 16);
         glyph.HorizontalAlignment = HorizontalAlignment.Center;
         glyph.VerticalAlignment = VerticalAlignment.Center;
-        var tile = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(6), Child = glyph, Margin = new Thickness(0, 0, 10, 0) };
-        tile.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+        var tile = new Border { Style = (Style)Application.Current.FindResource("RowIcon"), Child = glyph, Margin = new Thickness(0, 0, 12, 0) };
         DockPanel.SetDock(tile, Dock.Left);
 
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = hit.Title, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock { Text = hit.Title, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
         var sub = UiKit.Text(hit.Subtitle.Length > 0 ? $"{src.Title} · {hit.Subtitle}" : src.Title, "Muted");
         sub.TextWrapping = TextWrapping.NoWrap;
         sub.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -149,7 +148,7 @@ public sealed class SearchModule : INotchModule, ICadenceAware
         var row = new DockPanel();
         row.Children.Add(tile);
         row.Children.Add(text);
-        var item = new ListBoxItem { Content = row, Tag = hit, Focusable = false, Cursor = Cursors.Hand, Padding = new Thickness(8, 5, 8, 5) };
+        var item = new ListBoxItem { Content = row, Tag = hit, Focusable = false, Cursor = Cursors.Hand, Padding = new Thickness(16, 8, 16, 8) };
         item.PreviewMouseLeftButtonUp += (_, _) => Run(hit);
         return item;
     }

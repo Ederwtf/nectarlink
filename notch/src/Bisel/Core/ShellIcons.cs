@@ -3,9 +3,8 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Bisel.Core;
 
-namespace Bisel.Modules.Ai;
+namespace Bisel.Core;
 
 /// <summary>Icons for exe, .lnk and shell:AppsFolder items through IShellItemImageFactory. Must run on an STA thread. Results are frozen.</summary>
 internal static class ShellIcons
@@ -50,7 +49,7 @@ internal static class ShellIcons
     public static Task<ImageSource?> LoadAsync(string target)
     {
         var tcs = new TaskCompletionSource<ImageSource?>();
-        var t = new Thread(() => tcs.SetResult(Load(target))) { IsBackground = true, Name = "AiIcon" };
+        var t = new Thread(() => tcs.SetResult(Load(target))) { IsBackground = true, Name = "ShellIcon" };
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         return tcs.Task;

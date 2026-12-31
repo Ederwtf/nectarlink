@@ -146,9 +146,12 @@ internal sealed class BatteryRing : RangeBase
         Margin = new Thickness(0, 0, 0, 1),
     };
 
-    public BatteryRing()
+    public BatteryRing() : this(Diameter, 2.5, 9) { }
+
+    public BatteryRing(double size, double stroke, double number)
     {
-        Width = Height = Diameter;
+        Width = Height = size;
+        (_arc.Stroke, _number.FontSize) = (stroke, number);
         VerticalAlignment = VerticalAlignment.Center;
         Focusable = IsTabStop = false;
         Minimum = 0;
@@ -162,7 +165,7 @@ internal sealed class BatteryRing : RangeBase
 
     protected override int VisualChildrenCount => 1;
     protected override Visual GetVisualChild(int index) => _content;
-    protected override Size MeasureOverride(Size constraint) { _content.Measure(constraint); return new Size(Diameter, Diameter); }
+    protected override Size MeasureOverride(Size constraint) { _content.Measure(constraint); return new Size(Width, Height); }
     protected override Size ArrangeOverride(Size arrangeBounds) { _content.Arrange(new Rect(arrangeBounds)); return arrangeBounds; }
     protected override AutomationPeer OnCreateAutomationPeer() => new RingPeer(this);
 
@@ -200,7 +203,7 @@ internal sealed class BatteryRing : RangeBase
 
     sealed class Arc : FrameworkElement
     {
-        const double Stroke = 2.5;
+        public double Stroke { get; set; } = 2.5;
         public static readonly DependencyProperty LevelProperty = DependencyProperty.Register(nameof(Level), typeof(double), typeof(Arc),
             new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty BrushProperty = DependencyProperty.Register(nameof(Brush), typeof(Brush), typeof(Arc),

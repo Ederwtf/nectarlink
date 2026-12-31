@@ -24,24 +24,33 @@ public interface ICadenceAware
 
 public interface IRegistryItem { string Id { get; } int Order { get; } }
 
-public sealed record ShareTarget(string Name, Action Send, bool Enabled = true, string? Hint = null);
-public sealed record ShareRoute(string Id, int Order, Func<string, Action<string>, ShareTarget[]> Text,
-    Func<string, ShareTarget[]> File) : IRegistryItem;
-public sealed record FileInbox(string Id, int Order, Action<string, string> Receive) : IRegistryItem;
-public sealed record TextInbox(string Id, int Order, Func<string, string, bool> Receive) : IRegistryItem;
+/// <summary>A phone things can be sent to. The Nectar module knows them; without it there are none, so a reader needs no check for it. The two actions
+/// return at once and say by themselves how it went. UI thread only.</summary>
+public sealed record Phone(string Id, string Name, bool Online, Action<string[]> SendFiles, Action<string> SendText);
 
-public sealed class TransferStatus
+/// <summary>The paired phones, for the "Send to" menus and the drop screen.</summary>
+public sealed class Phones
 {
-    public string Message { get; private set; } = "";
-    public double? Progress { get; private set; }
-    public Action? Cancel { get; private set; }
-    public event Action? Changed;
-    public void Show(string message, double? progress = null, Action? cancel = null)
+    public IReadOnlyList<Phone> Items { get; private set; } = [];
+    public void Set(IEnumerable<Phone> phones) => Items = [.. phones];
+
+    /// <summary>"Send to Pixel", or a submenu with more than one phone. Null without a phone.</summary>
+    public MenuItem? Menu(Action<Phone> send)
     {
-        Message = message;
-        Progress = progress;
-        Cancel = cancel;
-        Changed?.Invoke();
+        if (Items.Count == 0) return null;
+        MenuItem Item(Phone p, string title)
+        {
+            var item = new MenuItem { Header = new TextBlock { Text = title, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis }, IsEnabled = p.Online };
+            if (!p.Online) item.ToolTip = L.T("nectar.offline");
+            ToolTipService.SetShowOnDisabled(item, true);
+            System.Windows.Automation.AutomationProperties.SetName(item, title);
+            item.Click += (_, _) => send(p);
+            return item;
+        }
+        if (Items.Count == 1) return Item(Items[0], L.T("nectar.send-to", Items[0].Name));
+        var group = new MenuItem { Header = L.T("nectar.send-to-menu") };
+        foreach (var p in Items) group.Items.Add(Item(p, p.Name));
+        return group;
     }
 }
 
@@ -60,18 +69,6 @@ public sealed class WorkingAgents
         _kinds = now;
         Changed?.Invoke();
     }
-}
-
-/// <summary>Text owned by a feature. Null Read means not loaded/available yet. Apply must throw
-/// if the text could not be applied, so sync cannot acknowledge a failed revision. Main thread only.</summary>
-public sealed class SharedTextSource(string id, int order, Func<string?> read, Action<string> apply) : IRegistryItem
-{
-    public string Id => id;
-    public int Order => order;
-    public Func<string?> Read => read;
-    public Action<string> Apply => apply;
-    public event Action<string>? Changed;
-    public void Publish(string text) => Changed?.Invoke(text);
 }
 
 public enum CardSize { Small = 1, Medium = 2 }
@@ -149,8 +146,8 @@ internal sealed class PillValue<T>(string id, string segment, string glyph) : Pi
 /// <summary>One short session label. The source supplies at most three in display order.</summary>
 internal readonly record struct PillCell(string Label, bool Waiting, bool Done);
 
-/// <summary>Progress at a monotonic timestamp and the fraction per second. Show shares the composed image with the panel, or clears it.</summary>
-internal readonly record struct PillPlayback(ImageSource? Cover, bool Playing, double Fraction, double PerSecond, long At, Action<ImageSource?>? Show);
+/// <summary>The song's artwork, and whether it plays.</summary>
+internal readonly record struct PillPlayback(ImageSource? Cover, bool Playing);
 
 /// <summary>One entry of <see cref="ModuleList.All"/>. Create is called only when the module is enabled. Early: registers pill or glance segments, so it initializes before the first frame.
 /// Glyph: its icon in Settings (Segoe Fluent Icons).</summary>
@@ -319,11 +316,8 @@ public sealed class ModuleContext
     public Core.Consumers.ConsumerRegistry Consumers { get; init; } = new();
     /// <summary>A --snapshot, --smoke-test, --measure or --debug-control run: nothing may change files outside the app's own data folder.</summary>
     public bool Diagnostic { get; init; }
-    public Registry<FileInbox> FileInboxes { get; init; } = new();
-    public Registry<TextInbox> TextInboxes { get; init; } = new();
-    public TransferStatus Transfer { get; } = new();
+    /// <summary>The phones paired with NectarLink on this PC.</summary>
+    public Phones Phones { get; } = new();
     /// <summary>Which agents work right now, for a module that shows it beside its own data (the AI usage views).</summary>
     public WorkingAgents WorkingAgents { get; } = new();
-    public Registry<ShareRoute> ShareRoutes { get; init; } = new();
-    public Registry<SharedTextSource> SharedText { get; init; } = new();
 }

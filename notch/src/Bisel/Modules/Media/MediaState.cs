@@ -5,8 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bisel.Modules.Media;
 
-/// <summary>Title is the label (app, plus the track when two sessions share an app); AppName picks the icon.</summary>
-public sealed record MediaSessionInfo(string Id, string Title, string AppName);
+/// <summary>Title is the label (app, plus the track when two sessions share an app); AppIcon is the app's own, from Windows, or null.</summary>
+public sealed record MediaSessionInfo(string Id, string Title, string AppName, ImageSource? AppIcon = null);
 
 /// <summary>Now playing. The Media module writes it (on the UI thread); only Media's own views and segments bind to it. Artwork must be a frozen ImageSource.</summary>
 public sealed partial class MediaState : ObservableObject
@@ -19,8 +19,8 @@ public sealed partial class MediaState : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NowPlayingText))] string _title = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NowPlayingText))] string _artist = "";
     [ObservableProperty] ImageSource? _artwork;
-    /// <summary>The picture part, while the active style puts it in the artwork tile.</summary>
-    [ObservableProperty] ImageSource? _themedArtwork;
+    /// <summary>The artwork's colors in a few pixels, for the light it casts.</summary>
+    [ObservableProperty] ImageSource? _glow;
     [ObservableProperty] bool _isPlaying;
     [ObservableProperty] TimeSpan _position;
     [ObservableProperty] TimeSpan _duration;
@@ -31,9 +31,11 @@ public sealed partial class MediaState : ObservableObject
     // Added by the Media module (all set-if-changed, written on the UI thread).
     /// <summary>True once the first query to the OS finished. Before that views show "nothing playing", never "unavailable".</summary>
     [ObservableProperty] bool _isReady;
-    [ObservableProperty] string _album = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAlbum))] string _album = "";
+    public bool HasAlbum => Album.Length > 0;
     /// <summary>Friendly name of the app that owns the selected session ("Spotify", "Chrome").</summary>
     [ObservableProperty] string _appName = "";
+    [ObservableProperty] ImageSource? _appIcon;
     [ObservableProperty] bool _canPlayPause = true;
     [ObservableProperty] bool _canNext = true;
     [ObservableProperty] bool _canPrevious = true;

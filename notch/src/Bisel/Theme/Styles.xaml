@@ -164,6 +164,53 @@
         </Setter>
     </Style>
 
+    <!-- Round quick control, as in a control centre: a neutral disc; on, it takes the accent. -->
+    <Style x:Key="RoundButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" RenderTransformOrigin="0.5,0.5" Background="{DynamicResource ControlBrush}" CornerRadius="18">
+                        <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource Glyph}" FontSize="18"
+                                   Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBrush}"/><Setter TargetName="Bd" Property="RenderTransform" Value="{DynamicResource PressScale}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="RoundToggle" TargetType="ToggleButton">
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" RenderTransformOrigin="0.5,0.5" Background="{DynamicResource ControlBrush}" CornerRadius="18">
+                        <TextBlock x:Name="Icon" Text="{TemplateBinding Content}" Style="{StaticResource Glyph}" FontSize="18"
+                                   Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Icon" Property="FontFamily" Value="{StaticResource IconFillFont}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="RenderTransform" Value="{DynamicResource PressScale}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="IconToggle" TargetType="ToggleButton">
         <Setter Property="Width" Value="30"/>
         <Setter Property="Height" Value="30"/>
@@ -193,6 +240,24 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- One item of a list in the panel, and the disc its icon sits on. The icon has a color only when that says something. -->
+    <Style x:Key="ListRow" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="16,10,12,10"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource CardHoverBrush}"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="RowIcon" TargetType="Border">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
     </Style>
 
     <!-- Panel tab strip: RadioButton whose Content is a glyph. The capsule under the selected one slides there (TabIndicator in NotchWindow); its icon fills. -->

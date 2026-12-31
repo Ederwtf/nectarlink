@@ -108,7 +108,7 @@ internal static class WeatherFormat
             }
             if (hi == double.MinValue) break;
             var daySymbol = pick?.Symbol6 ?? symbol;
-            var name = i == 0 ? L.T("weather.today") : date.ToString("ddd", UiCulture.Dates);
+            var name = i == 0 ? L.T("weather.today") : UiCulture.Dates.TextInfo.ToTitleCase(date.ToString("ddd", UiCulture.Dates).TrimEnd('.'));
             days.Add(new WeatherDay(name, daySymbol, Deg(hi, units), Deg(lo, units),
                 $"{date.ToString("dddd d MMMM", UiCulture.Dates)}: {Condition(daySymbol)}, {Deg(hi, units)} / {Deg(lo, units)}"));
         }

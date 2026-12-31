@@ -45,7 +45,6 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
     int _pending; // latest clipboard sequence number waiting for the worker (0 = none); bursts coalesce
     uint _selfSeq, _lastSeq;
     bool _fast;
-    SharedTextSource _sharing = null!;
 
     public void Initialize(ModuleContext ctx)
     {
@@ -58,15 +57,7 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
         ctx.Search.Register(new SearchSource("clipboard", L.T("clipboard.name"), Glyphs.Clipboard, 10, q => _st.Entries
             .Where(e => e.Text.Contains(q, StringComparison.OrdinalIgnoreCase))
             .Select(e => new SearchHit(SearchHit.Snippet(e.Text, q), L.T("clipboard.copies-it", e.Meta), () => { CopyAgain(e); ctx.Shell.ClosePanel(); }))));
-        _sharing = new SharedTextSource("clipboard", 20, () => null, text =>
-        {
-            if (ClipProcessor.FromText(text) is not { } entry) return;
-            if (!ClipboardNative.WriteText(_ctx.Shell.Hwnd, text)) throw new IOException("The clipboard is busy. The incoming revision has not been applied.");
-            _selfSeq = ClipboardNative.GetClipboardSequenceNumber(); Add(entry);
-        });
-        ctx.SharedText.Register(_sharing);
-        ctx.TextInboxes.Register(new("clipboard", 10, Receive));
-        ctx.Bus.Subscribe<ClipReady>(e => { Add(e.Entry); if (!e.Entry.IsImage) _sharing.Publish(e.Entry.Text); });
+        ctx.Bus.Subscribe<ClipReady>(e => Add(e.Entry));
         ctx.Shell.TabChanged += _ => UpdateAgeTimer();
 
         if (ctx.Settings.ReadOnly) { Seed(); return; } // snapshot run: demo data, never touch the real clipboard
@@ -152,32 +143,13 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
 
     int PinnedCount(ClipEntry? except = null) => _st.Entries.Count(e => e.Pinned && e != except);
 
-    internal bool Receive(string text, string name)
-    {
-        if (ClipProcessor.FromText(text) is not { } entry) return false;
-        entry.From = L.T("devices.from", name);
-        Add(entry);
-        return true;
-    }
-
-    async void Feedback(ClipEntry entry, string message)
-    {
-        var version = ++entry.SendVersion;
-        entry.Subtitle = entry.Feedback = message;
-        if (message == L.T("devices.text-sending")) return;
-        await Task.Delay(4000);
-        if (version != entry.SendVersion) return;
-        entry.Feedback = null;
-        entry.Subtitle = Subtitle(entry);
-    }
-
     void Add(ClipEntry e)
     {
         var list = _st.Entries;
         var dup = list.FirstOrDefault(x => x.IsImage == e.IsImage && x.Key == e.Key);
-        if (dup is not null) { dup.Created = DateTime.Now; dup.From = e.From; dup.Subtitle = Subtitle(dup); Reposition(dup); Changed(); return; }
+        if (dup is not null) { dup.Created = DateTime.Now; dup.Subtitle = Subtitle(dup); Reposition(dup); Changed(); return; }
         e.Subtitle = Subtitle(e);
-        if (e.From == null) Log.Info($"Clipboard captured: {e.Meta}");
+        Log.Info($"Clipboard captured: {e.Meta}");
         list.Insert(PinnedCount(), e);
         while (list.Count > MaxEntries)
         {
@@ -214,8 +186,7 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
             hold ??= _ctx.Shell.HoldOpen();
             if (e.IsImage) return;
             if (menu.Items.Count > 1) menu.Items.RemoveAt(0);
-            var targets = _ctx.ShareRoutes.Items.SelectMany(r => r.Text(e.Text, message => Feedback(e, message))).ToArray();
-            if (ShareControls.Menu(targets) is { } send) menu.Items.Insert(0, send);
+            if (_ctx.Phones.Menu(p => p.SendText(e.Text)) is { } send) menu.Items.Insert(0, send);
         };
         menu.Closed += (_, _) => { hold?.Dispose(); hold = null; };
         return menu;
@@ -249,7 +220,6 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
         _selfSeq = ClipboardNative.GetClipboardSequenceNumber();
         if (!ok) return;
         e.JustCopied = true;
-        if (!e.IsImage) _sharing.Publish(e.Text);
         _st.NotifyFlash();
         Task.Delay(1200).ContinueWith(_ => _ctx.Bus.Run(() => { e.JustCopied = false; _st.NotifyFlash(); }));
     }
@@ -280,7 +250,7 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
     {
         var d = DateTime.Now - e.Created;
         var age = d.TotalSeconds < 60 ? L.T("clipboard.just-now") : d.TotalMinutes < 60 ? L.T("clipboard.m-ago", (int)d.TotalMinutes) : d.TotalHours < 24 ? L.T("clipboard.h-ago", (int)d.TotalHours) : L.T("clipboard.d-ago", (int)d.TotalDays);
-        return e.Feedback ?? $"{e.From ?? e.Meta} · {age}";
+        return $"{e.Meta} · {age}";
     }
 
     // ---------- persistence (text only, off by default) ----------

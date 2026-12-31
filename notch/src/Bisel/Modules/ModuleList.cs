@@ -6,6 +6,7 @@ using Bisel.Modules.ColorPicker;
 using Bisel.Modules.FileTray;
 using Bisel.Modules.Headphones;
 using Bisel.Modules.Media;
+using Bisel.Modules.Nectar;
 using Bisel.Modules.Notes;
 using Bisel.Modules.Notifications;
 using Bisel.Modules.Pomodoro;
@@ -26,6 +27,7 @@ public static class ModuleList
     [
         new("stats", L.Id("stats.module.title"), L.Id("stats.module.description"), () => new StatsModule(), Early: true, Glyph: ""),
         new("media", L.Id("media.module.title"), L.Id("media.module.description"), () => new MediaModule(), Early: true, Glyph: Glyphs.Music),
+        new("nectar", L.Id("nectar.phone"), L.Id("nectar.description"), () => new NectarModule(), Early: true, Glyph: NectarModule.Icon),
         new("clipboard", L.Id("clipboard.module.title"), L.Id("clipboard.module.description"), () => new ClipboardModule(), Glyph: Glyphs.Clipboard),
         new("ai", L.Id("ai.module.title"), L.Id("ai.module.description"), () => new AiModule(),
             Glyph: Glyphs.Robot),

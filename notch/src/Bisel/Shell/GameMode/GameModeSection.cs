@@ -38,19 +38,9 @@ public static class GameModeSection
         page.Children.Add(bar);
 
         // Override: same state as the hotkey and the tray menu.
-        var seg = new StackPanel { Orientation = Orientation.Horizontal };
-        var radios = new Dictionary<GameModeOverride, RadioButton>();
-        foreach (var (mode, label) in new[] { (GameModeOverride.Auto, L.T("settings.gamemode.auto")), (GameModeOverride.ForceOn, L.T("settings.gamemode.force-on")), (GameModeOverride.ForceOff, L.T("settings.gamemode.force-off")) })
-        {
-            var m = mode;
-            var rb = new RadioButton { Style = Res<Style>("SegmentButton"), Content = label, GroupName = "gm-override", IsChecked = game.Override == m };
-            rb.Click += (_, _) => { game.Override = m; };
-            radios[m] = rb;
-            seg.Children.Add(rb);
-        }
-        var segBox = new Border { CornerRadius = new CornerRadius(8), Child = seg };
-        segBox.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
-        Action<GameModeOverride> onOverride = m => radios[m].IsChecked = true;
+        GameModeOverride[] modes = [GameModeOverride.Auto, GameModeOverride.ForceOn, GameModeOverride.ForceOff];
+        var segBox = UiKit.Segments([L.T("settings.gamemode.auto"), L.T("settings.gamemode.force-on"), L.T("settings.gamemode.force-off")], Array.IndexOf(modes, game.Override), i => game.Override = modes[i]);
+        Action<GameModeOverride> onOverride = m => segBox.Select(Array.IndexOf(modes, m));
         page.Children.Add(UiKit.Row(L.T("settings.gamemode.mode"), keys.Find("gamemode") is { Gesture.Length: > 0 } k
             ? L.T("settings.gamemode.auto-follows-the-detection-below-cycle", k.Gesture)
             : L.T("settings.gamemode.auto-follows-the-detection-below-cycle-with"), segBox));

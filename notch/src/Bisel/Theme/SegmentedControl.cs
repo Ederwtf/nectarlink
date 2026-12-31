@@ -13,10 +13,10 @@ internal sealed class SegmentedControl : Grid
     readonly TranslateTransform _shift = new();
     readonly List<RadioButton> _items = [];
     Spring _x, _w;
-    bool _running, _placed;
+    bool _running, _placed, _quiet;
     TimeSpan _last;
 
-    public SegmentedControl(IReadOnlyList<string> choices, int selected, Action<int> choose)
+    public SegmentedControl(IReadOnlyList<string> choices, int selected, Action<int> choose, IReadOnlyList<string>? names = null)
     {
         Height = 28;
         var track = new Border { CornerRadius = new CornerRadius(14) };
@@ -29,8 +29,9 @@ internal sealed class SegmentedControl : Grid
         {
             var at = i;
             var item = new RadioButton { Style = (Style)Application.Current.FindResource("SegmentButton"), Content = choices[i], GroupName = group, IsChecked = i == selected };
-            AutomationProperties.SetName(item, choices[i]);
-            item.Checked += (_, _) => { choose(at); Follow(animate: true); };
+            AutomationProperties.SetName(item, names?[i] ?? choices[i]);
+            if (names is not null) item.ToolTip = names[i];
+            item.Checked += (_, _) => { if (!_quiet) choose(at); Follow(animate: true); };
             _items.Add(item);
             row.Children.Add(item);
         }
@@ -43,10 +44,20 @@ internal sealed class SegmentedControl : Grid
         Unloaded += (_, _) => Stop();
     }
 
+    /// <summary>Shows another choice, made somewhere else, or none (-1). Nobody is told.</summary>
+    public void Select(int index)
+    {
+        _quiet = true;
+        for (var i = 0; i < _items.Count; i++) _items[i].IsChecked = i == index;
+        _quiet = false;
+        if (index < 0) Follow(animate: false);
+    }
+
     void Follow(bool animate)
     {
         var item = _items.Find(i => i.IsChecked == true);
         _thumb.Visibility = item is null ? Visibility.Collapsed : Visibility.Visible;
+        if (item is null) _placed = false; // the next choice appears where it is
         if (item is null || item.ActualWidth == 0) return;
         if (animate) UpdateLayout();
         double x = item.TranslatePoint(default, this).X - 2, w = item.ActualWidth;

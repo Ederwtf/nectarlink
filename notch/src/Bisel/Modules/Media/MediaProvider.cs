@@ -11,7 +11,7 @@ namespace Bisel.Modules.Media;
 internal sealed record MediaUnavailable;
 /// <summary>Sent last for every refresh. SelectedId null means no session at all.</summary>
 internal sealed record MediaSessions(IReadOnlyList<MediaSessionInfo> List, string? SelectedId);
-internal sealed record MediaProps(string Title, string Artist, string Album, string App, ImageSource? Artwork);
+internal sealed record MediaProps(string Title, string Artist, string Album, string App, ImageSource? Icon, ImageSource? Artwork, ImageSource? Glow);
 internal sealed record MediaPlayback(bool Playing, bool CanPlayPause, bool CanNext, bool CanPrevious, bool CanSeek, double Rate);
 internal sealed record MediaTimeline(TimeSpan Position, TimeSpan Duration, DateTimeOffset Updated);
 
@@ -22,17 +22,18 @@ internal sealed record MediaTimeline(TimeSpan Position, TimeSpan Duration, DateT
 internal sealed class MediaProvider(EventBus bus)
 {
     const int Props = 1, Playback = 2, Timeline = 4, Sessions = 8, All = 15;
-    const int ArtPixels = 128;
+    const int ArtPixels = 440;
 
     GlobalSystemMediaTransportControlsSessionManager? _mgr;
     readonly Dictionary<string, Tracked> _tracked = new(); // pump only
     string? _manual;
     string? _selectedId;
     volatile GlobalSystemMediaTransportControlsSession? _selected;
-    volatile bool _fast, _pill;
+    volatile bool _fast;
     bool _relabeled; // pump only
     int _dirty, _running, _seq;
-    ImageSource? _art;
+    ImageSource? _art, _glow;
+    readonly Dictionary<string, ImageSource?> _icons = []; // pump only
     string? _artKey;
 
     public void Start() => Task.Run(async () =>
@@ -57,14 +58,6 @@ internal sealed class MediaProvider(EventBus bus)
     {
         _fast = fast;
         if (fast && _mgr is not null) Mark(Timeline);
-    }
-
-    /// <summary>A visible part uses progress even with the panel closed. Only listen for events; no sampling timer.</summary>
-    public void SetPill(bool pill)
-    {
-        if (_pill == pill) return;
-        _pill = pill;
-        if (pill && !_fast && _selected is not null) Mark(Timeline);
     }
 
     public void Select(string id) { _manual = id; Mark(All); }
@@ -118,12 +111,6 @@ internal sealed class MediaProvider(EventBus bus)
 
     async Task Process(int d)
     {
-        // A position update in the pill never needs to enumerate sessions or look up their titles.
-        if (d == Timeline && !_fast && _pill && _selected is { } current)
-        {
-            ReadTimeline(current);
-            return;
-        }
         var post = await Reconcile((d & (Props | Sessions)) != 0);
         if (_relabeled) { _relabeled = false; d |= Props; }
         if (post.SelectedId != _selectedId) { _selectedId = post.SelectedId; d = All; }
@@ -133,7 +120,7 @@ internal sealed class MediaProvider(EventBus bus)
         {
             if ((d & Props) != 0) await ReadProps(s, post.SelectedId!);
             if ((d & (Playback | Timeline)) != 0) ReadPlayback(s);
-            if ((d & Timeline) != 0 || ((d & Playback) != 0 && _fast) || ((d & (Playback | Props)) != 0 && _pill)) ReadTimeline(s);
+            if ((d & Timeline) != 0 || ((d & Playback) != 0 && _fast)) ReadTimeline(s);
         }
         bus.Post(post); // last, so HasSession flips only after the first data for a new session arrived
     }
@@ -168,7 +155,7 @@ internal sealed class MediaProvider(EventBus bus)
         {
             var app = Label(t);
             var label = dup.Contains(app) ? (await TitleOf(t) is { Length: > 0 } title ? $"{app}: {title}" : L.T("media.session", app)) : app;
-            list.Add(new MediaSessionInfo(t.Id, label, app));
+            list.Add(new MediaSessionInfo(t.Id, label, app, await Icon(t.Aumid)));
         }
         return new MediaSessions(list, sel);
     }
@@ -204,6 +191,25 @@ internal sealed class MediaProvider(EventBus bus)
         catch { return null; }
     }
 
+    /// <summary>The icon Windows has for the app: by its id, else by the file of a running program with that name ("player.exe"). Asked once for each app.</summary>
+    async Task<ImageSource?> Icon(string aumid)
+    {
+        if (_icons.TryGetValue(aumid, out var known)) return known;
+        var icon = aumid.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? null : await ShellIcons.LoadAsync(@"shell:AppsFolder\" + aumid);
+        if (icon is null && ProgramFile(aumid) is { } file) icon = await ShellIcons.LoadAsync(file);
+        return _icons[aumid] = icon;
+    }
+
+    static string? ProgramFile(string name)
+    {
+        if (name.IndexOfAny(['!', '\\', '/']) >= 0) return null;
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName(name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name))
+            using (p)
+                try { if (p.MainModule?.FileName is { } file) return file; }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { } // not ours to look into, or gone
+        return null;
+    }
+
     async Task ReadProps(GlobalSystemMediaTransportControlsSession s, string id)
     {
         string title = "", artist = "", album = "";
@@ -231,9 +237,9 @@ internal sealed class MediaProvider(EventBus bus)
         catch (Exception ex) { Log.Warn("Media properties read failed", ex); }
 
         var key = img is null ? null : $"{img.Length}:{Convert.ToHexString(SHA1.HashData(img))}";
-        if (key != _artKey) { _art = img is null ? null : Decode(img); _artKey = key; }
+        if (key != _artKey) { (_art, _glow) = img is null ? (null, null) : (Decode(img, ArtPixels), Decode(img, 12)); _artKey = key; }
         var app = _tracked.TryGetValue(id, out var tr) ? Label(tr) : AppName(id);
-        bus.Post(new MediaProps(title.Length > 0 ? title : app, artist, album, app, _art));
+        bus.Post(new MediaProps(title.Length > 0 ? title : app, artist, album, app, tr is null ? null : await Icon(tr.Aumid), _art, _glow));
     }
 
     void ReadPlayback(GlobalSystemMediaTransportControlsSession s)
@@ -249,18 +255,13 @@ internal sealed class MediaProvider(EventBus bus)
     void ReadTimeline(GlobalSystemMediaTransportControlsSession s)
     {
         var t = s.GetTimelineProperties();
-        if (t is null)
-        {
-            // Only a progress part must discard its previous deadline when the timeline disappears.
-            if (_pill) bus.Post(new MediaTimeline(TimeSpan.Zero, TimeSpan.Zero, DateTimeOffset.Now));
-            return;
-        }
+        if (t is null) return;
         var updated = t.LastUpdatedTime.Year < 2000 ? DateTimeOffset.Now : t.LastUpdatedTime;
         bus.Post(new MediaTimeline(t.Position - t.StartTime, t.EndTime - t.StartTime, updated));
     }
 
-    /// <summary>Frozen bitmap, scaled so the SHORT side is ArtPixels (wide video thumbnails stay sharp after the square crop).</summary>
-    static BitmapImage? Decode(byte[] bytes)
+    /// <summary>Frozen bitmap, scaled so the SHORT side is <paramref name="size"/> (wide video thumbnails stay sharp after the square crop).</summary>
+    static BitmapImage? Decode(byte[] bytes, int size)
     {
         try
         {
@@ -269,7 +270,7 @@ internal sealed class MediaProvider(EventBus bus)
             var bi = new BitmapImage();
             bi.BeginInit();
             bi.CacheOption = BitmapCacheOption.OnLoad;
-            bi.DecodePixelWidth = Math.Min(ArtPixels * 2, w <= h ? ArtPixels : ArtPixels * w / h);
+            bi.DecodePixelWidth = Math.Min(size * 2, w <= h ? size : size * w / h);
             bi.StreamSource = new MemoryStream(bytes);
             bi.EndInit();
             bi.Freeze();
@@ -319,7 +320,7 @@ internal sealed class MediaProvider(EventBus bus)
             Aumid = s.SourceAppUserModelId;
             _props = (_, _) => p.Mark(id == p._selectedId ? Props | Sessions : Sessions); // Sessions: labels and the YouTube Music check
             _play = (_, _) => { if (id == p._selectedId) p.Mark(Playback); };
-            _time = (_, _) => { if (id == p._selectedId && (p._fast || p._pill)) p.Mark(Timeline); };
+            _time = (_, _) => { if (id == p._selectedId && p._fast) p.Mark(Timeline); };
             s.MediaPropertiesChanged += _props;
             s.PlaybackInfoChanged += _play;
             s.TimelinePropertiesChanged += _time;
