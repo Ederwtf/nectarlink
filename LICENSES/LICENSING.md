@@ -16,6 +16,7 @@ its text is in [LICENSE](../LICENSE). The texts of all the licenses are in
 | Player icons (`assets/player-icons/`) | CC0-1.0, from Simple Icons, except as its README says; the marks belong to their owners |
 | Notices of the Android app's libraries (`android/licenses/*.txt`) | Each project's own |
 | libopus (`third_party/libopus/`) | BSD-3-Clause |
+| Design skills for AI agents (`.claude/skills/`): `apple-design`, by Peilin Wu, and `emil-apple-design`, by Emil Kowalski | MIT, next to each; without the text of Apple's guidelines, which its license doesn't cover |
 | Anything not listed above | GPL-3.0-or-later, with the additional permission in [LICENSES/APP-STORE-EXCEPTION.md](APP-STORE-EXCEPTION.md) |
 
 Individual source files may state their license with an SPDX header, for
