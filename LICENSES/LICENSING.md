@@ -17,6 +17,7 @@ its text is in [LICENSE](../LICENSE). The texts of all the licenses are in
 | Notices of the Android app's libraries (`android/licenses/*.txt`) | Each project's own |
 | libopus (`third_party/libopus/`) | BSD-3-Clause |
 | Design skills for AI agents (`.claude/skills/`): `apple-design`, by Peilin Wu, and `emil-apple-design`, by Emil Kowalski | MIT, next to each; without the text of Apple's guidelines, which its license doesn't cover |
+| Bisel, the notch for Windows (`notch/`), a separate program that only talks to the desktop app's local API | MIT, with the notices in `notch/NOTICE.md` |
 | Anything not listed above | GPL-3.0-or-later, with the additional permission in [LICENSES/APP-STORE-EXCEPTION.md](APP-STORE-EXCEPTION.md) |
 
 Individual source files may state their license with an SPDX header, for

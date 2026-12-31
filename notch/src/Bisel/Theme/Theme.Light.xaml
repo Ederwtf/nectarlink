@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The app's own windows, light. The notch wears NotchLook instead. -->
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#F6F6F8"/>
+    <SolidColorBrush x:Key="WindowBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SidebarBrush" Color="#ECEDEF"/>
+    <SolidColorBrush x:Key="SidebarTintBrush" Color="#99ECEDEF"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#F5F5F7"/>
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#EFEFF2"/>
+    <SolidColorBrush x:Key="StrokeBrush" Color="#14000000"/>
+    <SolidColorBrush x:Key="RimBrush" Color="#1A000000"/>
+    <SolidColorBrush x:Key="StrokeStrongBrush" Color="#33000000"/>
+    <SolidColorBrush x:Key="GlintBrush" Color="#00FFFFFF"/>
+    <SolidColorBrush x:Key="ControlBrush" Color="#12000000"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#1F000000"/>
+    <SolidColorBrush x:Key="ControlPressedBrush" Color="#2B000000"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#1A000000"/>
+    <SolidColorBrush x:Key="RaisedBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="SelectedTextBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#5C5C61"/>
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="#6A6A70"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#C9000F"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#007A33"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#A84B00"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#59000000"/>
+</ResourceDictionary>

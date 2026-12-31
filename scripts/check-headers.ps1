@@ -27,11 +27,11 @@ function Test-NeedsPermission([string]$path, [string[]]$head) {
 
 try {
     $extensions = @(".rs", ".qml", ".cpp", ".h", ".hpp", ".ps1", ".sh", ".kt", ".kts")
-    # third_party/ is other projects' code under its own license (LICENSES/LICENSING.md).
+    # third_party/ is other projects' code and notch/ a program of its own, each under its own license (LICENSES/LICENSING.md).
     $paths = @(git ls-files --cached --others --exclude-standard)
     if ($LASTEXITCODE -ne 0) { throw "git ls-files exited with $LASTEXITCODE" }
     $files = @($paths |
-        Where-Object { $_ -notlike "third_party/*" } |
+        Where-Object { $_ -notlike "third_party/*" -and $_ -notlike "notch/*" } |
         Where-Object { $extensions -contains [System.IO.Path]::GetExtension($_) } |
         Where-Object { Test-Path $_ })
     if ($files.Count -eq 0) { throw "No source files found for the license check" }

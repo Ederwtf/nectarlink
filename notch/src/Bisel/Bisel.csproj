@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Drawn by tools/make-icon.py. -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <!-- Program.Main handles command line verbs before WPF starts; App.xaml still generates its own Main. -->
+    <StartupObject>Bisel.Program</StartupObject>
+    <RootNamespace>Bisel</RootNamespace>
+    <AssemblyName>Bisel</AssemblyName>
+    <Version>1.0.0</Version>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <!-- No tiered JIT: at a 5 s idle cadence methods take minutes to reach the tier-up threshold, so the background JIT kept
+         re-compiling (about 50 ms CPU per tick, 10x the app's own work) and doubled the code in memory. Full JIT up front costs
+         about 65 ms of startup; R2R framework code is used as is. -->
+    <TieredCompilation>false</TieredCompilation>
+    <!-- ObservableObject raises only PropertyChanged (nothing here listens to PropertyChanging). -->
+    <MvvmToolkitEnableINotifyPropertyChangingSupport>false</MvvmToolkitEnableINotifyPropertyChangingSupport>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;MVVMTK0045</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/AppIcon.ico" LogicalName="Bisel.AppIcon.ico" />
+    <EmbeddedResource Include="Theme/Liquid/LiquidGlass.hlsl" LogicalName="Bisel.LiquidGlass.hlsl" />
+    <EmbeddedResource Include="../../locales/*.json" LogicalName="Bisel.Locales.%(Filename).json" Link="Locales/%(Filename).json" />
+    <!-- The shared AirPods broadcast fixtures, for the Headphones module's debug command and smoke check. -->
+    <EmbeddedResource Include="../../tests/fixtures/headphones/proximity-pairing.json" LogicalName="Bisel.Fixtures.headphones.json" Link="Modules/Headphones/proximity-pairing.json" />
+    <Resource Include="Modules/Weather/Icons/*.png" />
+    <Resource Include="Assets/Fonts/*.ttf" />
+    <!-- The licenses travel with what they cover, inside the program and beside it. -->
+    <None Include="../../LICENSE;../../NOTICE.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+    <None Include="../../licenses/*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="licenses/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Bisel.Tests" />
+  </ItemGroup>
+  <Target Name="BuildMetadata" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="BiselSelfContained" Value="$(SelfContained)" />
+    </ItemGroup>
+  </Target>
+  <!-- What was built, for performance.json (the measure mode): the commit and whether tracked files had changes. Left out without git. -->
+  <Target Name="SourceRevisionMetadata" BeforeTargets="GetAssemblyAttributes">
+    <Exec Command="git rev-parse HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" IgnoreExitCode="true" EchoOff="true"
+          StandardOutputImportance="low" StandardErrorImportance="low" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="BiselRevision" />
+      <Output TaskParameter="ExitCode" PropertyName="BiselRevisionExit" />
+    </Exec>
+    <Exec Command="git status --porcelain --untracked-files=no" Condition="'$(BiselRevisionExit)' == '0'" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true"
+          IgnoreExitCode="true" EchoOff="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="BiselStatus" />
+    </Exec>
+    <ItemGroup Condition="'$(BiselRevisionExit)' == '0'">
+      <AssemblyMetadata Include="BiselSourceRevision" Value="$(BiselRevision)" />
+      <AssemblyMetadata Include="BiselSourceDirty" Value="true" Condition="'$(BiselStatus)' != ''" />
+      <AssemblyMetadata Include="BiselSourceDirty" Value="false" Condition="'$(BiselStatus)' == ''" />
+    </ItemGroup>
+  </Target>
+
+</Project>
