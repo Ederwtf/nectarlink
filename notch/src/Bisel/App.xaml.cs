@@ -205,6 +205,9 @@ public partial class App : Application
             return;
         }
         _tray = new TrayIcon(window, shell, shortcuts, () => Shutdown());
+        // Only the user's own Bisel: not a run with a data folder of its own, nor one that is being tested.
+        if (gs.StartWithWindows && !_debugControl && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BISEL_DATA_DIR")))
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, Autostart.Modernize);
         try
         {
             _consumers = new ConsumerHost((request, ct) => Dispatcher.InvokeAsync(() => consumers.Capture(request),

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using Bisel.Core;
 using Bisel.Interop;
 using Bisel.Shell.GameMode;
@@ -16,6 +17,8 @@ public sealed unsafe class TrayIcon : IDisposable
     readonly Shortcuts _shortcuts;
     readonly Action _exit;
     readonly uint _taskbarCreated = Native.RegisterWindowMessage("TaskbarCreated");
+    DispatcherTimer? _later;
+    bool _gone;
     nint _icon, _iconActive; // active (amber): Game mode is forced or the game bar is showing
 
     internal TrayIcon(NotchWindow window, ShellController shell, Shortcuts shortcuts, Action exit)
@@ -44,7 +47,14 @@ public sealed unsafe class TrayIcon : IDisposable
         return d;
     }
 
-    void Add() { var d = Data(Native.NIF_MESSAGE | Native.NIF_ICON | Native.NIF_TIP); Native.Shell_NotifyIcon(Native.NIM_ADD, ref d); }
+    /// <summary>Right after signing in the taskbar may be there and not take icons yet: a few more tries, two seconds apart.</summary>
+    void Add(int tries = 15)
+    {
+        var d = Data(Native.NIF_MESSAGE | Native.NIF_ICON | Native.NIF_TIP);
+        _later?.Stop();
+        if (Native.Shell_NotifyIcon(Native.NIM_ADD, ref d) || tries == 0 || _gone) return;
+        _later = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => Add(tries - 1), _w.Dispatcher);
+    }
     void UpdateTip() { var d = Data(Native.NIF_TIP | Native.NIF_ICON); Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref d); }
 
     nint Hook(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -104,6 +114,8 @@ public sealed unsafe class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        _gone = true;
+        _later?.Stop();
         var d = Data(0);
         Native.Shell_NotifyIcon(Native.NIM_DELETE, ref d);
         if (_icon != 0) { Native.DestroyIcon(_icon); _icon = 0; }

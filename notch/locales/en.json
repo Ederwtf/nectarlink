@@ -642,7 +642,7 @@
     "settings.general.reset": "Reset",
     "settings.general.same-for-every-app": "Same for every app",
     "settings.general.start-with-windows": "Start with Windows",
-    "settings.general.start-with-windows.hint": "Adds Bisel to your sign-in items.",
+    "settings.general.start-with-windows.hint": "Opens Bisel as soon as you sign in.",
     "settings.general.system": "System",
     "settings.general.thin-line": "Shrink to a thin line",
     "settings.general.thin-line.hint": "It grows for a moment to show news.",

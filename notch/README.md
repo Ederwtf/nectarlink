@@ -27,6 +27,8 @@ En PowerShell, dentro de esta carpeta:
 ```
 
 Instala el SDK de .NET 10 si falta, compila y abre Bisel desde `dist\Bisel`. Para que abra con Windows: Ajustes, General, Iniciar con Windows.
+Lo hace con una tarea programada tuya, sin administrador, para no esperar a que Windows abra antes los demás programas de inicio; por eso no sale en esa lista del
+Administrador de tareas. Si Windows no acepta la tarea, usa la lista de siempre.
 
 Si PowerShell no deja ejecutar el archivo:
 

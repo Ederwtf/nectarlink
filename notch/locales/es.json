@@ -642,7 +642,7 @@
     "settings.general.reset": "Restablecer",
     "settings.general.same-for-every-app": "Igual para todas las apps",
     "settings.general.start-with-windows": "Iniciar con Windows",
-    "settings.general.start-with-windows.hint": "Añade Bisel a los elementos de inicio de sesión.",
+    "settings.general.start-with-windows.hint": "Abre Bisel en cuanto inicias sesión.",
     "settings.general.system": "Sistema",
     "settings.general.thin-line": "Reducir a una línea fina",
     "settings.general.thin-line.hint": "Crece un momento para mostrar un aviso.",
