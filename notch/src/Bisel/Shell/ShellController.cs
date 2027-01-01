@@ -308,11 +308,11 @@ public sealed class ShellController : IShell
         Displays.WhenArrived(AnimateOpen);
     }
 
-    /// <summary>"Wednesday" and "31 December", in the interface's language.</summary>
+    /// <summary>"Wednesday" and "31 Dec", in the interface's language. Short: most of the header belongs to the tabs.</summary>
     static (string Weekday, string Date) Today(DateTime now)
     {
         string Capital(string t) => t.Length == 0 ? t : char.ToUpper(t[0], UiCulture.Dates) + t[1..];
-        return (Capital(now.ToString("dddd", UiCulture.Dates)), Capital(now.ToString(L.T("shell.day-format"), UiCulture.Dates)));
+        return (Capital(now.ToString("dddd", UiCulture.Dates)), Capital(now.ToString(L.T("shell.day-format"), UiCulture.Dates).TrimEnd('.')));
     }
 
     void AnimateOpen() { if (_mode == ShellMode.Expanded) _w.SetOpen(true); }
@@ -698,6 +698,9 @@ public sealed class ShellController : IShell
             System.Windows.Automation.AutomationProperties.SetAutomationId(rb, $"tab-{id}");
             rb.Click += (_, _) => { SelectTab(id); };
             rb.Checked += (_, _) => SelectTab(id);
+            // So many icons need their names close by: the header says the one under the pointer at once.
+            rb.MouseEnter += (_, _) => NameTab(id);
+            rb.MouseLeave += (_, _) => NameTab(_activeTab);
             strip.Children.Add(rb);
             _tabButtons[id] = rb;
             rb.Visibility = IsTabVisible(id) ? Visibility.Visible : Visibility.Collapsed;
@@ -756,6 +759,7 @@ public sealed class ShellController : IShell
             ((TranslateTransform)slot.RenderTransform).BeginAnimation(TranslateTransform.YProperty, null);
         }
         _vm.IsHomeSelected = id == "home";
+        NameTab(id);
         if (id != "home") IsEditMode = false;
         _general.LastTab = id;
         if (id == _activeTab) return;
@@ -790,17 +794,27 @@ public sealed class ShellController : IShell
             if (byId.ContainsKey(t.Id)) yield return t;
     }
 
+    /// <summary>The header names this tab. Home needs no name, unless the pointer asks for it: the date is there.</summary>
+    void NameTab(string id)
+    {
+        _vm.TabTitle = _tabs.Find(id)?.Title ?? "";
+        _vm.ShowsDate = id == "home" && !(_tabButtons.TryGetValue(id, out var button) && button.IsMouseOver);
+    }
+
     void SpaceTabs()
     {
         var count = _w.TabStrip.Children.OfType<FrameworkElement>().Count(b => b.Visibility == Visibility.Visible);
-        var width = count >= 8 ? 32d : NotchWindow.TabW;
+        var width = NotchWindow.TabWidth(count);
         var i = 0;
         foreach (FrameworkElement child in _w.TabStrip.Children)
         {
             child.Width = width;
             child.Margin = new Thickness(child.Visibility != Visibility.Visible || i++ == 0 ? 0 : 2, 0, 0, 0);
         }
-        _w.TabIndicator.Width = width;
+        // Round when there are many tabs: a little wider than the tab then, over the gaps beside it.
+        var round = Math.Max(width, 28);
+        (_w.TabIndicator.Width, _w.TabIndicator.Height) = (round, Math.Min(30, round));
+        _w.TabIndicator.Margin = new Thickness((width - round) / 2, 0, 0, 0);
     }
 
     void UpdateTabIndicator(bool animate, string? id = null)

@@ -23,14 +23,17 @@ public sealed partial class StatsModule : INotchModule, ICadenceAware
     /// <summary>How many pill and game bar views show the GPU: the sampler then queries it at the slow cadence. Written on the UI thread, read on the stats thread.</summary>
     volatile int _gpuPills, _gpuBars;
     readonly StatsState _st = new();
-    /// <summary>The card's copy of <see cref="_st"/>, kept current only while the panel is open. WPF keeps laying out a card that was
+    /// <summary>The card's and the tab's copy of <see cref="_st"/>, kept current only while the panel is open. WPF keeps laying out a card that was
     /// shown once even inside the collapsed panel, so updating it on every collapsed sample cost more than the pill itself.</summary>
     readonly StatsState _card = new();
+    readonly StatsHistory _history = new();
 
     public void Initialize(ModuleContext ctx)
     {
         _ctx = ctx;
         ctx.Cards.Register(new CardDescriptor("stats", L.T("stats.system"), 14, () => new StatsCard { DataContext = _card }));
+        ctx.Tabs.Register(new TabDescriptor("stats", L.T("stats.system"), "\uE9D9", 54, () => new StatsTab(_card, _history)));
+        if (ctx.Settings.ReadOnly) Seed();
         ctx.Segments.Register(new SegmentDescriptor("stats.pill", SegmentSlot.PillRight, 10, () => StatsSegments.Pill(_st, on => _gpuPills += on ? 1 : -1)));
         ctx.Segments.Register(new SegmentDescriptor("stats.game.cpu", SegmentSlot.GameBar, 20, () => StatsSegments.GameCpu(_st), "CPU"));
         ctx.Segments.Register(new SegmentDescriptor("stats.game.gpu", SegmentSlot.GameBar, 30, () => StatsSegments.GameGpu(_st, on => _gpuBars += on ? 1 : -1), "GPU", L.T("stats.usage-and-temperature-only-when-the")));
@@ -150,9 +153,21 @@ public sealed partial class StatsModule : INotchModule, ICadenceAware
             : s.BatteryPercent is { } p ? (p >= 95 ? Glyphs.Battery : ((char)(0xE850 + p / 10)).ToString()) : Glyphs.Battery;
         SetStates(s);
         if (_fast) _card.CopyFrom(st);
+        if (!_ctx.Settings.ReadOnly) _history.Add(new(DateTime.UtcNow, s.Cpu, st.RamPercent, s.Gpu, st.NetDownBps, st.NetUpBps));
         if (_ctx.Settings.ReadOnly) return;
         var reading = new BatteryReading(s.HasBattery, s.BatteryPercent, s.External, s.Charging);
         FeedBattery(reading);
+    }
+
+    /// <summary>Snapshot run: two made up minutes.</summary>
+    void Seed()
+    {
+        var now = DateTime.UtcNow;
+        for (var i = 0; i <= 120; i += 2)
+        {
+            var wave = Math.Sin(i / 9.0) + 0.5 * Math.Sin(i / 3.7);
+            _history.Add(new(now.AddSeconds(i - 120), 24 + 12 * wave, 61 + i / 30.0, 18 + 9 * Math.Sin(i / 14.0), (900 + 600 * wave) * 1024, (160 + 90 * Math.Sin(i / 6.0)) * 1024));
+        }
     }
 
     static string Rate(double? bps) => bps switch

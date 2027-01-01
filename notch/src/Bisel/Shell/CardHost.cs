@@ -19,6 +19,9 @@ public sealed class CardHost : ContentControl
     /// <summary>Set by Edit mode while the card is dragged: accent border instead of a shadow (an effect is drawn again with every frame).</summary>
     public static readonly DependencyProperty IsLiftedProperty = DependencyProperty.Register(nameof(IsLifted), typeof(bool), typeof(CardHost), new(false));
 
+    /// <summary>The card has a tab of its own, and its title opens it. Not while the cards are being moved.</summary>
+    public static readonly DependencyProperty OpensProperty = DependencyProperty.Register(nameof(Opens), typeof(bool), typeof(CardHost), new(false));
+
     static CardHost() => DefaultStyleKeyProperty.OverrideMetadata(typeof(CardHost), new FrameworkPropertyMetadata(typeof(CardHost)));
 
     readonly CardLayout _layout;
@@ -34,6 +37,7 @@ public sealed class CardHost : ContentControl
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
+        if (GetTemplateChild("TitleButton") is ButtonBase title) title.Click += (_, _) => { if (Opens) TitleClicked?.Invoke(); };
         SyncSize();
     }
 
@@ -48,11 +52,14 @@ public sealed class CardHost : ContentControl
             }
     }
 
+    internal event Action? TitleClicked;
+
     public CardDescriptor Descriptor { get; }
     public string CardId => Descriptor.Id;
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     /// <summary>Fixed 1-based position of this card in the full (including hidden) order. Shown as a badge in Edit mode.</summary>
     public int OrderNumber { get => (int)GetValue(OrderNumberProperty); set => SetValue(OrderNumberProperty, value); }
     public bool IsLifted { get => (bool)GetValue(IsLiftedProperty); set => SetValue(IsLiftedProperty, value); }
+    public bool Opens { get => (bool)GetValue(OpensProperty); set => SetValue(OpensProperty, value); }
     public bool IsEditMode { get => (bool)GetValue(IsEditModeProperty); set => SetValue(IsEditModeProperty, value); }
 }

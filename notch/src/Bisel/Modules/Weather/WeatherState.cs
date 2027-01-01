@@ -18,7 +18,9 @@ public sealed partial class WeatherState : ObservableObject
     [ObservableProperty] string _conditionText = "";
     /// <summary>"Feels 13° · 4 m/s".</summary>
     [ObservableProperty] string _detailText = "";
+    /// <summary>A week, as far as the forecast goes. Home shows the first <see cref="WeatherFormat.HomeDays"/>.</summary>
     [ObservableProperty] IReadOnlyList<WeatherDay> _days = [];
+    [ObservableProperty] IReadOnlyList<WeatherHour> _hours = [];
     [ObservableProperty] string _updatedText = "";
     /// <summary>Error or offline explanation, empty when fine.</summary>
     [ObservableProperty] string _message = "";

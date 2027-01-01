@@ -9,7 +9,7 @@ namespace Bisel.Modules.Headphones;
 
 /// <summary>
 /// Headphones: connection and battery of paired Bluetooth headsets, with left, right and case for AirPods from their
-/// proximity-pairing broadcast. Peeks on connect, case open and low battery; a Home card; a settings section. Event-driven: the OS device
+/// proximity-pairing broadcast. Peeks on connect, case open and low battery; a tab; a Home card; a settings section. Event-driven: the OS device
 /// watcher for headsets, and a Bluetooth LE scan only while an AirPods is paired and the user asked for the case-open peek (continuous),
 /// or an AirPods is connected (a short scan once a minute, continuous while the panel is open). Names, addresses, signal strengths and
 /// levels never reach analytics or logs.
@@ -56,7 +56,8 @@ public sealed partial class HeadphonesModule : INotchModule, ICadenceAware, IDis
     {
         _ctx = ctx;
         _set = ctx.Settings.Get<HeadphonesSettings>("headphones");
-        ctx.Cards.Register(new CardDescriptor("headphones", L.T("headphones.name"), 28, () => new HeadphonesCard(_st, OpenBluetoothSettings)));
+        ctx.Cards.Register(new CardDescriptor("headphones", L.T("headphones.name"), 28, () => new HeadphonesCard(_st, OpenBluetoothSettings), DefaultVisible: false));
+        ctx.Tabs.Register(new TabDescriptor("headphones", L.T("headphones.name"), Icon, 62, () => new HeadphonesTab(_st, OpenBluetoothSettings)));
         ctx.SettingsSections.Register(new SettingsSectionDescriptor("headphones", L.T("headphones.name"), Icon, 57,
             () => HeadphonesSection.Create(ctx, _st, _set, () => { Publish(); UpdateScan(); })));
         if (ctx.Diagnostic) ctx.DebugCommands.Register(new DebugCommand("headphones-event", DebugEvent));

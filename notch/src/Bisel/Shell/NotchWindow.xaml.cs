@@ -18,7 +18,11 @@ namespace Bisel.Shell;
 public partial class NotchWindow : Window
 {
     public const double WinW = 780, WinH = 440, PanelW = 720, PanelH = 380, PillH = 36, TuckH = 5, PanelR = Theme.PanelMetrics.Radius, MinPillW = 112;
-    internal const double TabW = 44, TabGap = 2;
+    internal const double TabW = 44, TabMinW = 24, TabGap = 2;
+    /// <summary>Header: what the date or the tab's name takes at least, and what the buttons on Home do, with a gap. The tabs get the rest.</summary>
+    public const double TodayW = 115, ActionsW = 126 + 8;
+    /// <summary>How wide a tab can be so that <paramref name="count"/> of them fit between the two.</summary>
+    internal static double TabWidth(int count) => Math.Clamp(Math.Floor((PanelW - 24 - TodayW - ActionsW - 6 + TabGap) / Math.Max(1, count) - TabGap), TabMinW, TabW);
 
     nint _hwnd, _prevForeground;
     HwndSource _src = null!;

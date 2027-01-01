@@ -100,8 +100,8 @@ internal sealed class WeatherCard : Grid
         _place.SetResourceReference(TextBlock.ForegroundProperty, warn ? "WarningBrush" : "TextTertiaryBrush");
 
         _days.Children.Clear();
-        _days.Columns = Math.Max(1, _s.Days.Count);
-        foreach (var d in _s.Days) _days.Children.Add(Day(d));
+        foreach (var d in _s.Days.Take(WeatherFormat.HomeDays)) _days.Children.Add(Column(d.Name, d.Symbol, d.High, d.Low, d.Tip));
+        _days.Columns = Math.Max(1, _days.Children.Count);
     }
 
     FrameworkElement BuildReady(WeatherService svc, IShell shell)
@@ -151,21 +151,25 @@ internal sealed class WeatherCard : Grid
         return root;
     }
 
-    static FrameworkElement Day(WeatherDay d)
+    /// <summary>An hour or a day: when, the sky, and the temperature or the day's two.</summary>
+    internal static FrameworkElement Column(string when, string symbol, string high, string? lowest, string tip)
     {
-        var p = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, ToolTip = d.Tip, Background = Brushes.Transparent };
-        var name = UiKit.Text(d.Name, "Muted");
+        var p = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, ToolTip = tip, Background = Brushes.Transparent };
+        var name = UiKit.Text(when, "Muted");
         name.HorizontalAlignment = HorizontalAlignment.Center;
         p.Children.Add(name);
         var img = WeatherIcons.Image(32);
-        img.Source = WeatherIcons.Get(d.Symbol);
+        img.Source = WeatherIcons.Get(symbol);
         img.Margin = new Thickness(0, 3, 0, 3);
         p.Children.Add(img);
         var t = new TextBlock { FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center };
-        t.Inlines.Add(new System.Windows.Documents.Run(d.High) { FontWeight = FontWeights.SemiBold });
-        var low = new System.Windows.Documents.Run(" " + d.Low);
-        low.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextTertiaryBrush");
-        t.Inlines.Add(low);
+        t.Inlines.Add(new System.Windows.Documents.Run(high) { FontWeight = FontWeights.SemiBold });
+        if (lowest is not null)
+        {
+            var low = new System.Windows.Documents.Run(" " + lowest);
+            low.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextTertiaryBrush");
+            t.Inlines.Add(low);
+        }
         p.Children.Add(t);
         return p;
     }

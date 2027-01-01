@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using Microsoft.Win32;
 using Bisel.Core;
 using Bisel.Shell;
 using Bisel.Theme;
@@ -46,7 +45,7 @@ internal sealed class NectarCard : Grid
         _find = new ToggleButton { Style = (Style)Application.Current.FindResource("RoundToggle"), Content = NectarModule.RingIcon };
         _find.Click += (_, _) => { _find.IsChecked = _module.State.Phone?.Ringing == true; if (_module.State.Phone is { } p) _module.Ring(p); };
         _clipboard = Round(Glyphs.Clipboard, L.T("nectar.send-clipboard"), p => _module.SendClipboard(p));
-        _files = Round("\uE724", L.T("nectar.send-files"), Choose);
+        _files = Round("\uE724", L.T("nectar.send-files"), p => _module.Choose(p));
         var buttons = new UniformGrid { Rows = 1, Margin = new Thickness(-3, 10, -3, 0) };
         foreach (var b in new ButtonBase[] { _find, _clipboard, _files }) { b.Margin = new Thickness(3, 0, 3, 0); buttons.Children.Add(b); }
         DockPanel.SetDock(buttons, Dock.Bottom);
@@ -64,14 +63,6 @@ internal sealed class NectarCard : Grid
         AutomationProperties.SetName(b, name);
         b.Click += (_, _) => { if (_module.State.Phone is { } p) run(p); };
         return b;
-    }
-
-    void Choose(NectarPhone p)
-    {
-        var dialog = new OpenFileDialog { Multiselect = true, Title = L.T("nectar.send-to", p.Name) };
-        bool ok;
-        using (_module.HoldOpen()) ok = dialog.ShowDialog() == true;
-        if (ok) _module.Send(p, dialog.FileNames);
     }
 
     /// <summary>The card stands out of the notch's glass while the phone can be reached, sinks back while it cannot, and is flat without one. Each state is one new

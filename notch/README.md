@@ -10,11 +10,13 @@ Está hecho sobre la arquitectura de [QNotch](https://github.com/Somafet/qnotch)
 | | |
 | --- | --- |
 | Música | Carátula, barras que siguen el sonido y controles, también de lo que suena en el teléfono. |
-| Teléfono | Con NectarLink: batería, si está conectado, hacerlo sonar, mandarle el portapapeles o archivos. |
+| Teléfono | Con NectarLink: batería, si está conectado, hacerlo sonar, mandarle el portapapeles, archivos o un texto. |
 | Soltar archivos | Arrastra algo al notch y elige: el teléfono o la bandeja. |
 | Y además | Tiempo, temporizador, portapapeles, notificaciones, volumen, auriculares, sistema, nota, terminal, agentes de código y apps de IA. |
 
-Cada función se apaga en Ajustes, Funciones. Una función apagada no se carga.
+Inicio cabe entero, sin desplazarse: música, teléfono, tiempo y sistema. Todo lo demás tiene su propia pestaña arriba, y el título de una tarjeta abre la suya. Con el
+cursor sobre un icono, el encabezado dice qué es. En Ajustes, Funciones eliges qué tarjetas van en Inicio, qué pestañas se ven y qué funciones se apagan; una función
+apagada no se carga. Con el lápiz se cambia el orden.
 
 ## Instalar
 

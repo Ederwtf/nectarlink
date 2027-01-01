@@ -60,12 +60,19 @@ internal sealed class Headset(ulong address)
 /// <summary>One part of an AirPods line on the card: "L 80%", and whether the in-ear dot follows it.</summary>
 internal sealed record PartText(string Text, bool InEar);
 
+/// <summary>One ring of the tab: the headset's level, or that of one part ("L", "R", "Case").</summary>
+internal sealed record HeadsetLevel(string Part, int Percent, bool Charging, string Name);
+
 /// <summary>A card row, ready to render. Generic: <see cref="Trailing"/> at the end of the name line. AirPods: nothing there, and a second
 /// line that is <see cref="Parts"/> or, when no part is known, <see cref="Detail"/> (the OS level, "Connected" or "Not connected").
 /// <see cref="AirPods"/> picks the earbud icon.</summary>
 internal sealed record HeadsetRow(string Name, string? Trailing, IReadOnlyList<PartText>? Parts, string? Detail = null, bool AirPods = false)
 {
-    public bool Equals(HeadsetRow? o) => o is not null && Name == o.Name && Trailing == o.Trailing && Detail == o.Detail && AirPods == o.AirPods &&
+    public bool Connected { get; init; }
+    /// <summary>What is known of the battery now, for the tab.</summary>
+    public IReadOnlyList<HeadsetLevel> Levels { get; init; } = [];
+
+    public bool Equals(HeadsetRow? o) => o is not null && Name == o.Name && Trailing == o.Trailing && Detail == o.Detail && AirPods == o.AirPods && Connected == o.Connected && Levels.SequenceEqual(o.Levels) &&
         (Parts is null ? o.Parts is null : o.Parts is not null && Parts.SequenceEqual(o.Parts));
     public override int GetHashCode() => HashCode.Combine(Name, Trailing, Detail, AirPods);
 }
@@ -131,7 +138,23 @@ internal static class HeadphonesText
         return h.Battery(now) is int level ? Level(level) : h.Connected ? L.T("headphones.connected") : "";
     }
 
-    public static HeadsetRow Row(Headset h, DateTime now)
+    /// <summary>The rings: one for each known part of an AirPods, else one for the whole.</summary>
+    static IReadOnlyList<HeadsetLevel> Levels(Headset h, DateTime now)
+    {
+        HeadsetLevel One(string part, int level, bool charging) =>
+            new(part, level, charging, $"{part} {L.T(charging ? "headphones.battery-level-charging" : "headphones.battery-level", Level(level))}".Trim());
+        if (h.Live(now) is { } b)
+        {
+            var parts = new[] { ("headphones.part.left", b.Left), ("headphones.part.right", b.Right), ("headphones.part.case", b.Case) }
+                .Where(p => p.Item2.Level is not null).Select(p => One(L.T(p.Item1, "").Trim(), p.Item2.Level!.Value, p.Item2.Charging)).ToList();
+            if (parts.Count > 0) return parts;
+        }
+        return h.Battery(now) is int level ? [One("", level, h.Charging(now))] : [];
+    }
+
+    public static HeadsetRow Row(Headset h, DateTime now) => Text(h, now) with { Connected = h.Connected, Levels = Levels(h, now) };
+
+    static HeadsetRow Text(Headset h, DateTime now)
     {
         if (h.IsAirPods)
             return h.Live(now) is { } b && CardParts(b) is { } parts ? new(h.Name, null, parts, AirPods: true)

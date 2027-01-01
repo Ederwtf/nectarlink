@@ -20,6 +20,9 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] bool _isHomeSelected = true;
     [ObservableProperty] bool _isEditMode;
     [ObservableProperty] bool _motionEnabled = true;
-    /// <summary>The header's two lines ("Tuesday", "30 September"), read when the panel opens.</summary>
+    /// <summary>The header names the tab that shows, or the one under the pointer; on Home it has the date instead.</summary>
+    [ObservableProperty] string _tabTitle = "";
+    [ObservableProperty] bool _showsDate = true;
+    /// <summary>The header's two lines ("Tuesday", "30 Sep"), read when the panel opens.</summary>
     [ObservableProperty] string _weekdayText = "", _dateText = "";
 }

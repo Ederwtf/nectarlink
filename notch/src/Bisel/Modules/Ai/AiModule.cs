@@ -61,8 +61,8 @@ public sealed partial class AiModule : INotchModule, ICadenceAware
         UpdateAppFlags();
         St.AppsEmptyText = L.T("ai.looking-for-ai-apps");
 
-        ctx.Cards.Register(new CardDescriptor("ai-usage", L.T("ai.ai-usage"), 40, () => new AiUsageCard(ctx.Shell) { DataContext = St }));
-        ctx.Cards.Register(new CardDescriptor("ai-apps", L.T("ai.ai-apps"), 70, () => new AiAppsCard { DataContext = St }));
+        ctx.Cards.Register(new CardDescriptor("ai-usage", L.T("ai.ai-usage"), 40, () => new AiUsageCard(ctx.Shell) { DataContext = St }, DefaultVisible: false, Tab: "ai"));
+        ctx.Cards.Register(new CardDescriptor("ai-apps", L.T("ai.ai-apps"), 70, () => new AiAppsCard { DataContext = St }, DefaultVisible: false, Tab: "ai"));
         ctx.Tabs.Register(new TabDescriptor("ai", L.T("ai.settings.title"), Glyphs.Robot, 30, () => new AiTab(ctx.Shell) { DataContext = St }));
         ctx.SettingsSections.Register(new SettingsSectionDescriptor("ai", L.T("ai.settings.title"), Glyphs.Robot, 40, () => AiSettingsSection.Create(this, _ctx)));
 

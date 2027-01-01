@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using Bisel.Core;
 using Bisel.Shell;
 using Bisel.Theme;
@@ -44,6 +45,7 @@ internal sealed class NectarModule : INotchModule, ICadenceAware
         _ctx = ctx;
         _set = ctx.Settings.Get<NectarSettings>("nectar");
         ctx.Cards.Register(new CardDescriptor("nectar", L.T("nectar.phone"), 10, () => new NectarCard(this)));
+        ctx.Tabs.Register(new TabDescriptor("nectar", L.T("nectar.phone"), Icon, 7, () => new NectarTab(this)));
         ctx.SettingsSections.Register(new SettingsSectionDescriptor("nectar", L.T("nectar.phone"), Icon, 25, () => NectarSection.Create(this)));
         ctx.States.Register(_ringing);
         ctx.Drops.Register(new DropSourceDescriptor("nectar", L.T("nectar.phone"), Icon, 5, Targets));
@@ -88,7 +90,8 @@ internal sealed class NectarModule : INotchModule, ICadenceAware
     internal void Apply(NectarAnswer? answer)
     {
         _s.Phones = answer?.Phones ?? [];
-        _s.Phone = Best(_s.Phones, _s.Phone?.Id);
+        // The one chosen in the tab stays, even while it is out of reach.
+        _s.Phone = _s.Phones.FirstOrDefault(p => p.Id == _chosen) ?? Best(_s.Phones, _s.Phone?.Id);
         _s.Status = answer is null ? NectarStatus.Closed : _s.Phones.Count > 0 ? NectarStatus.Ready : answer.Ready ? NectarStatus.NoPhone : NectarStatus.Looking;
         var ringing = _s.Phones.FirstOrDefault(p => p.Ringing);
         _ringing.Set(ringing is not null, ringing?.Name ?? "");
@@ -102,18 +105,42 @@ internal sealed class NectarModule : INotchModule, ICadenceAware
     internal static NectarPhone? Best(IReadOnlyList<NectarPhone> phones, string? shown) =>
         phones.OrderByDescending(p => p.Online).ThenByDescending(p => p.Id == shown).FirstOrDefault();
 
+    string? _chosen;
+
+    /// <summary>With more than one phone: shows the next one, until Bisel closes.</summary>
+    internal void ShowNext()
+    {
+        if (_s.Phones.Count == 0) return;
+        var at = _s.Phones.ToList().FindIndex(p => p.Id == _s.Phone?.Id);
+        _s.Phone = _s.Phones[(at + 1) % _s.Phones.Count];
+        _chosen = _s.Phone.Id;
+    }
+
     internal void Ring(NectarPhone p) => Do(c => c.Ask(p.Ringing ? "stop_ring" : "ring", p.Id), "");
     internal void SendClipboard(NectarPhone p) => Do(c => c.Ask("send_clipboard", p.Id), L.T("nectar.clipboard-sent"));
     internal void OpenNectar() => Do(c => c.Ask("open", null), "");
     internal void Send(NectarPhone p, string[] files) => _ctx.Phones.Items.FirstOrDefault(x => x.Id == p.Id)?.SendFiles(files);
-    internal IDisposable HoldOpen() => _ctx.Shell.HoldOpen();
+    internal Task<bool> SendText(NectarPhone p, string text) => Ask(c => c.SendText(p.Id, text), L.T("nectar.sent-to", p.Name));
+
+    /// <summary>Asks which files, and sends them.</summary>
+    internal void Choose(NectarPhone p)
+    {
+        var dialog = new OpenFileDialog { Multiselect = true, Title = L.T("nectar.send-to", p.Name) };
+        bool ok;
+        using (_ctx.Shell.HoldOpen()) ok = dialog.ShowDialog() == true;
+        if (ok) Send(p, dialog.FileNames);
+    }
+
     internal void OpenSettings() => _ctx.Shell.OpenSettings("nectar");
     internal void Save() => _ctx.Settings.Save("nectar", _set);
 
-    async void Do(Func<NectarClient, Task> ask, string done)
+    void Do(Func<NectarClient, Task> ask, string done) => _ = Ask(ask, done);
+
+    /// <summary>Whether NectarLink took it. What went wrong is said where the phone is shown.</summary>
+    async Task<bool> Ask(Func<NectarClient, Task> ask, string done)
     {
-        if (_ctx.Settings.ReadOnly) return;
-        try { await Task.Run(() => ask(_client)); Say(done); }
+        if (_ctx.Settings.ReadOnly) return false;
+        try { await Task.Run(() => ask(_client)); Say(done); return true; }
         catch (Exception ex)
         {
             Log.Warn("NectarLink did not take a request", ex);
@@ -123,6 +150,7 @@ internal sealed class NectarModule : INotchModule, ICadenceAware
                 "denied" or "not_allowed" => "nectar.failed.denied",
                 _ => "nectar.failed",
             }), failed: true);
+            return false;
         }
     }
 

@@ -22,7 +22,7 @@ public sealed partial class FileTrayModule : INotchModule, ICadenceAware
         var shell = _shell = ctx.Shell;
 
         ctx.Tabs.Register(new TabDescriptor("files", L.T("filetray.files"), Glyphs.Folder, 40, () => _view = new FileTrayView(svc, state, shell), () => state.IsEmpty));
-        ctx.Cards.Register(new CardDescriptor("files", L.T("filetray.file-tray"), 80, () => new FileTrayCard(shell) { DataContext = state }));
+        ctx.Cards.Register(new CardDescriptor("files", L.T("filetray.file-tray"), 80, () => new FileTrayCard(shell) { DataContext = state }, DefaultVisible: false));
 
         ctx.Search.Register(new SearchSource("files", L.T("filetray.file-tray"), Glyphs.Folder, 20, q => state.Items
             .Where(i => i.Name.Contains(q, StringComparison.OrdinalIgnoreCase))

@@ -44,9 +44,16 @@
                 </Grid.RenderTransform>
                 <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid Margin="12,12,12,10">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <!-- Today -->
-                    <StackPanel x:Name="TodayArea" VerticalAlignment="Center" Margin="14,0,10,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="{x:Static shell:NotchWindow.TodayW}"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="{x:Static shell:NotchWindow.ActionsW}"/></Grid.ColumnDefinitions>
+                    <!-- Today, or the name of the tab -->
+                    <TextBlock Text="{Binding TabTitle}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="14,0,8,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers><DataTrigger Binding="{Binding ShowsDate}" Value="True"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <StackPanel x:Name="TodayArea" VerticalAlignment="Center" Margin="14,0,8,0" Visibility="{Binding ShowsDate, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding WeekdayText}" Style="{StaticResource Overline}"/>
                         <TextBlock Text="{Binding DateText}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>

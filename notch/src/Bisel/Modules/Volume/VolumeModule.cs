@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -26,12 +27,12 @@ public sealed class VolumeSettings
 }
 
 /// <summary>
-/// System volume: a card with a slider, mute and the mouse wheel, and a bar in the pill while the volume keys are in use. Event driven: the device reports
+/// System volume: a tab and a card with a slider, mute and the mouse wheel, and a bar in the pill while the volume keys are in use. Event driven: the device reports
 /// changes made elsewhere, and the default device is read again each time the panel opens (it may have changed). No timer.
 /// </summary>
 public sealed class VolumeModule : INotchModule, ICadenceAware
 {
-    const string Speaker = "", SpeakerMuted = "";
+    internal const string Speaker = "", SpeakerMuted = "";
 
     readonly VolumeState _st = new();
     readonly VolumeCom _com = new();
@@ -43,7 +44,8 @@ public sealed class VolumeModule : INotchModule, ICadenceAware
     {
         _ctx = ctx;
         _set = ctx.Settings.Get<VolumeSettings>("volume");
-        ctx.Cards.Register(new CardDescriptor("volume", L.T("volume.name"), 25, Card));
+        ctx.Cards.Register(new CardDescriptor("volume", L.T("volume.name"), 25, Card, DefaultVisible: false));
+        ctx.Tabs.Register(new TabDescriptor("volume", L.T("volume.name"), Speaker, 60, () => new VolumeTab(_st, SetLevel, SetMute, OpenSoundSettings)));
         ctx.SettingsSections.Register(new SettingsSectionDescriptor("volume", L.T("volume.name"), Speaker, 53, Section));
         if (ctx.Settings.ReadOnly) // snapshot run: demo level, never touch the audio device
         {
@@ -112,6 +114,13 @@ public sealed class VolumeModule : INotchModule, ICadenceAware
     {
         _st.Muted = mute;
         _com.SetMute(mute);
+    }
+
+    void OpenSoundSettings()
+    {
+        if (_ctx.Settings.ReadOnly) return;
+        try { Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true })?.Dispose(); _ctx.Shell.ClosePanel(); }
+        catch (Exception ex) { Log.Warn("Could not open the sound settings", ex); }
     }
 
     FrameworkElement Card()

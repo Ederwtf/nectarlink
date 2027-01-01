@@ -73,9 +73,11 @@ public sealed class WorkingAgents
 
 public enum CardSize { Small = 1, Medium = 2 }
 
-/// <summary>A card on the Home grid. Factory runs once; the body adapts to its arranged width. Every card supports Small.</summary>
+/// <summary>A card on the Home grid. Factory runs once; the body adapts to its arranged width. Every card supports Small.
+/// Home shows six units without scrolling, so only what is worth a look every day is visible by default: everything else has its tab. Tab: the tab its title
+/// opens, when that has another id than the card.</summary>
 public sealed record CardDescriptor(string Id, string Title, int DefaultOrder, Func<FrameworkElement> Factory,
-    bool DefaultVisible = true, CardSize DefaultSize = CardSize.Small, IReadOnlyList<CardSize>? Sizes = null) : IRegistryItem
+    bool DefaultVisible = true, CardSize DefaultSize = CardSize.Small, IReadOnlyList<CardSize>? Sizes = null, string? Tab = null) : IRegistryItem
 {
     public int Order => DefaultOrder;
     public IReadOnlyList<CardSize> SupportedSizes { get; } = (Sizes ?? [DefaultSize]).Prepend(CardSize.Small)

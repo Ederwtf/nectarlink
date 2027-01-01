@@ -63,12 +63,15 @@ public sealed class WeatherPoint
 
 public sealed record WeatherDay(string Name, string Symbol, string High, string Low, string Tip);
 
+public sealed record WeatherHour(string Time, string Symbol, string Temp, string Tip);
+
 /// <summary>Everything the views show, formatted. Built from the forecast for one moment.</summary>
-public sealed record WeatherView(string Symbol, string Temp, string Condition, string Detail, IReadOnlyList<WeatherDay> Days);
+public sealed record WeatherView(string Symbol, string Temp, string Condition, string Detail, IReadOnlyList<WeatherDay> Days, IReadOnlyList<WeatherHour> Hours);
 
 internal static class WeatherFormat
 {
-    const int DayCount = 4;
+    const int DayCount = 7, HourCount = 8;
+    public const int HomeDays = 4;
 
     /// <summary>Null when the forecast no longer covers <paramref name="nowUtc"/>.</summary>
     public static WeatherView? Build(WeatherForecast f, WeatherPlace place, WeatherUnits units, DateTime nowUtc)
@@ -113,7 +116,13 @@ internal static class WeatherFormat
                 $"{date.ToString("dddd d MMMM", UiCulture.Dates)}: {Condition(daySymbol)}, {Deg(hi, units)} / {Deg(lo, units)}"));
         }
 
-        return new WeatherView(symbol, Deg(cur.Temp, units), Condition(symbol), string.Join(" · ", detail), days);
+        var hours = f.Points.Where(p => p.Time > cur.Time && p.Symbol1 is not null).Take(HourCount).Select(p =>
+        {
+            var time = TimeZoneInfo.ConvertTimeFromUtc(p.Time, tz).ToString("HH:mm", UiCulture.Value);
+            var tip = $"{time}: {Condition(p.Symbol1!)}, {Deg(p.Temp, units)}";
+            return new WeatherHour(time, p.Symbol1!, Deg(p.Temp, units), p.Precip1 is double mm && mm > 0 ? $"{tip}, {Rain(mm, units)}" : tip);
+        }).ToList();
+        return new WeatherView(symbol, Deg(cur.Temp, units), Condition(symbol), string.Join(" · ", detail), days, hours);
     }
 
     public static string Deg(double celsius, WeatherUnits u)
@@ -170,9 +179,9 @@ internal static class WeatherFormat
     {
         var place = new WeatherPlace { Id = "1-72837", Name = "Oslo", Detail = "Norway", Lat = 59.9133, Lon = 10.7389, TimeZone = "Europe/Oslo", UrlPath = "Norway/Oslo/Oslo/Oslo" };
         var start = DateTime.UtcNow.Date.AddHours(DateTime.UtcNow.Hour);
-        string[] days = ["partlycloudy_day", "lightrainshowers_day", "cloudy", "clearsky_day", "fair_day"];
+        string[] days = ["partlycloudy_day", "lightrainshowers_day", "cloudy", "clearsky_day", "fair_day", "rain", "partlycloudy_day"];
         var f = new WeatherForecast { Lat = place.Lat, Lon = place.Lon, FetchedUtc = DateTime.UtcNow, ExpiresUtc = DateTime.UtcNow.AddHours(1) };
-        for (var h = 0; h < 120; h++)
+        for (var h = 0; h < 168; h++)
         {
             var t = start.AddHours(h);
             var temp = 9 + 5 * Math.Sin((t.Hour - 9) / 24.0 * 2 * Math.PI) + (h / 24) % 2;

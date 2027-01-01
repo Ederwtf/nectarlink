@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using Bisel.Core;
 using Bisel.Modules;
@@ -145,6 +146,7 @@ internal static partial class Snapshot
                     shell.SelectTab(id);
                     await Task.Delay(350);
                     if (shell.ActiveTab != id) throw new InvalidOperationException($"the panel did not show the {id} tab");
+                    if (id == "home") Roomy(scene);
                     Panel(p);
                 });
             foreach (var d in tabViews)
@@ -244,6 +246,17 @@ internal static partial class Snapshot
             finally { undo(); }
         }
         return ok;
+    }
+
+    /// <summary>Home as it comes fits without scrolling, what a card shows has a tab too, and every tab's icon has its place.</summary>
+    static void Roomy(SnapshotScene scene)
+    {
+        scene.Window.RootElement.UpdateLayout();
+        var home = scene.Window.TabHost.Children.OfType<Border>().Select(b => b.Child).OfType<HomeView>().Single();
+        if (home.ScrollableHeight > 0) throw new InvalidOperationException($"Home has to be scrolled by {home.ScrollableHeight:0}");
+        if (scene.Cards.Ordered.FirstOrDefault(c => scene.Tabs.Find(c.Tab ?? c.Id) is null) is { } alone) throw new InvalidOperationException($"the card {alone.Id} has no tab");
+        double tabs = scene.Window.TabsArea.ActualWidth, room = NotchWindow.PanelW - 24 - NotchWindow.TodayW - NotchWindow.ActionsW;
+        if (tabs > room) throw new InvalidOperationException($"the tabs take {tabs:0} of {room:0}");
     }
 
     /// <summary>Shows every demo of <paramref name="state"/>; the result undoes them in reverse.</summary>

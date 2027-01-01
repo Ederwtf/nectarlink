@@ -22,6 +22,8 @@ internal sealed partial class TimerState : ObservableObject
     /// <summary>Running, paused or just finished: the pill shows the timer.</summary>
     [ObservableProperty] bool _isActive;
     [ObservableProperty] int _minutes;
+    /// <summary>How much of it is left, from 1 down to 0. Moves with <see cref="Text"/>.</summary>
+    [ObservableProperty] double _left = 1;
 }
 
 /// <summary>
@@ -50,7 +52,8 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
         _tick = new DispatcherTimer(DispatcherPriority.Background, ctx.Dispatcher);
         _tick.Tick += (_, _) => Refresh();
 
-        ctx.Cards.Register(new CardDescriptor(Id, L.T("timer.name"), 26, Card));
+        ctx.Cards.Register(new CardDescriptor(Id, L.T("timer.name"), 26, Card, DefaultVisible: false));
+        ctx.Tabs.Register(new TabDescriptor(Id, L.T("timer.name"), Clock, 56, () => new TimerTab(_st, Presets, Toggle, m => SetMinutes(m))));
         _sound = ctx.Sounds.Add("timer.done", L.T("timer.timer-is-up"), L.T("timer.a-timer-reached-zero"), "SystemExclamation", 30);
         ctx.Segments.Register(new SegmentDescriptor("timer.pill", SegmentSlot.PillRight, 7, () => Segment(gap: true)));
         ctx.Segments.Register(new SegmentDescriptor("timer.game", SegmentSlot.GameBar, 65, () => Segment(gap: false), L.T("timer.name"), L.T("timer.time-left-only-while-a-timer")));
@@ -130,8 +133,9 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
         _left = TimeSpan.FromMinutes(_st.Minutes);
         _st.Status = _st.ShortText = L.T("timer.time-is-up");
         _st.Text = Long(_left);
+        _st.Left = 1;
         _ctx.Sounds.Play(_sound);
-        _ctx.Shell.TryOpenPanel("home", 5000);
+        _ctx.Shell.TryOpenPanel(_ctx.Shell.IsTabVisible(Id) ? Id : "home", 5000);
     }
 
     // ---------- text and the next tick ----------
@@ -143,6 +147,7 @@ public sealed partial class PomodoroModule : INotchModule, ICadenceAware
         if (_st.IsRunning && left <= TimeSpan.Zero) { Finished(); return; }
         var seconds = _fast || left <= Minute || !_st.IsRunning;
         _st.Text = Long(left);
+        _st.Left = Math.Clamp(left.TotalMinutes / Math.Max(1, _st.Minutes), 0, 1);
         _st.ShortText = seconds ? _st.Text : $"{Math.Ceiling(left.TotalMinutes):0}m";
         if (!_st.IsRunning) return;
         // Wake just after the shown value goes stale.

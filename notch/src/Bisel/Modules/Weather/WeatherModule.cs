@@ -2,7 +2,7 @@ using Bisel.Core;
 
 namespace Bisel.Modules.Weather;
 
-/// <summary>The forecast from yr.no for one place: a Home card, the temperature in the pill and the game bar, and a settings section.</summary>
+/// <summary>The forecast from yr.no for one place: a Home card, a tab, the temperature in the pill and the game bar, and a settings section.</summary>
 public sealed class WeatherModule : INotchModule, ICadenceAware
 {
     public const string Sun = "";
@@ -16,6 +16,7 @@ public sealed class WeatherModule : INotchModule, ICadenceAware
         var svc = _svc = new WeatherService(ctx, s, set);
 
         ctx.Cards.Register(new CardDescriptor("weather", L.T("weather.name"), 12, () => new WeatherCard(s, svc, ctx.Shell), DefaultSize: CardSize.Medium));
+        ctx.Tabs.Register(new TabDescriptor("weather", L.T("weather.name"), Sun, 52, () => new WeatherTab(s, svc, ctx.Shell)));
         ctx.SettingsSections.Register(new SettingsSectionDescriptor("weather", L.T("weather.name"), Sun, 55, () => WeatherSection.Create(ctx, s, svc)));
         ctx.Segments.Register(new SegmentDescriptor("weather.pill", SegmentSlot.PillRight, 9, () => WeatherSegments.Pill(s),
             Presented: () => set.ShowInPill, SetPresented: v => { set.ShowInPill = v; ctx.Settings.Save("weather", set); svc.Reformat(); }));

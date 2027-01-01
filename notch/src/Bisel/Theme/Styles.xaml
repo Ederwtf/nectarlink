@@ -65,6 +65,14 @@
         </Setter>
     </Style>
 
+    <Style x:Key="FocusRingCard">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate><Border Margin="-1" CornerRadius="25" BorderThickness="3" BorderBrush="{DynamicResource FocusBrush}"/></ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- A group of related controls in the panel's header, or a row of choices: one capsule, never one inside another. -->
     <Style x:Key="BarCapsule" TargetType="Border">
         <Setter Property="Height" Value="36"/>
@@ -110,6 +118,27 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentHoverBrush}"/></Trigger>
                         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/><Setter TargetName="Bd" Property="RenderTransform" Value="{DynamicResource PressScale}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Large button in a tab of one function: a card that is pressed as a whole -->
+    <Style x:Key="TileButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Padding" Value="14"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingCard}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" RenderTransformOrigin="0.5,0.5" Background="{DynamicResource CardBrush}" CornerRadius="{x:Static theme:PanelMetrics.Card}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="RenderTransform" Value="{DynamicResource PressScale}"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -838,7 +867,13 @@
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
-                                <TextBlock x:Name="TitleText" Text="{TemplateBinding Title}" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <!-- The title opens the card's tab, when it has one -->
+                                <Button x:Name="TitleButton" Style="{StaticResource PlainButton}" HorizontalAlignment="Left" IsHitTestVisible="{TemplateBinding Opens}" Focusable="{TemplateBinding Opens}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="TitleText" Text="{TemplateBinding Title}" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="TitleArrow" Text="&#xE76C;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="2,1,0,0" Opacity="0"/>
+                                    </StackPanel>
+                                </Button>
                             </DockPanel>
                             <!-- Keep the body at the same inset. Small actions extend 2 above its first row and past its sides. -->
                             <Border Grid.Row="1" Margin="-10,6,-10,0" Padding="10,2,10,0" ClipToBounds="True"><ContentPresenter/></Border>
@@ -852,6 +887,14 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Opens" Value="True"/></MultiTrigger.Conditions>
+                            <Setter TargetName="TitleArrow" Property="Opacity" Value="1"/>
+                        </MultiTrigger>
+                        <Trigger SourceName="TitleButton" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            <Setter TargetName="TitleArrow" Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsLifted" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>

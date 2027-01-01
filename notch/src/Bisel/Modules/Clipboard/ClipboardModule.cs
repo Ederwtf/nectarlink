@@ -52,7 +52,7 @@ public sealed class ClipboardModule : INotchModule, ICadenceAware
         _cfg = ctx.Settings.Get<ClipboardSettings>("clipboard");
 
         ctx.Tabs.Register(new TabDescriptor("clipboard", L.T("clipboard.name"), Glyphs.Clipboard, 20, () => new ClipboardTab(this, _st), () => _st.Entries.Count == 0));
-        ctx.Cards.Register(new CardDescriptor("clipboard", L.T("clipboard.name"), 30, () => new ClipboardCard(this, _st)));
+        ctx.Cards.Register(new CardDescriptor("clipboard", L.T("clipboard.name"), 30, () => new ClipboardCard(this, _st), DefaultVisible: false));
         ctx.SettingsSections.Register(new SettingsSectionDescriptor("clipboard", L.T("clipboard.name"), Glyphs.Clipboard, 30, BuildSettings));
         ctx.Search.Register(new SearchSource("clipboard", L.T("clipboard.name"), Glyphs.Clipboard, 10, q => _st.Entries
             .Where(e => e.Text.Contains(q, StringComparison.OrdinalIgnoreCase))

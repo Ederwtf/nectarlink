@@ -29,7 +29,8 @@ public sealed class HomeView : ScrollViewer
         Padding = new Thickness(0); // each card's bottom margin is the gap
         Content = _root;
         layout.Changed += Rebuild;
-        shell.EditModeChanged += () => { foreach (var h in _hosts.Values) h.IsEditMode = shell.IsEditMode; };
+        shell.EditModeChanged += () => { foreach (var h in _hosts.Values) { h.IsEditMode = shell.IsEditMode; SyncOpens(h); } };
+        IsVisibleChanged += (_, _) => { foreach (var h in _hosts.Values) SyncOpens(h); }; // a tab can be hidden in Settings
         Rebuild();
     }
 
@@ -50,10 +51,13 @@ public sealed class HomeView : ScrollViewer
                     Margin = new Thickness(Gap / 2, 0, Gap / 2, Gap),
                     IsEditMode = _shell.IsEditMode,
                 };
+                var tab = d.Tab ?? d.Id;
+                host.TitleClicked += () => _shell.SelectTab(tab);
                 _hosts[d.Id] = host;
             }
             host.Width = (int)_layout.SizeOf(d.Id) * (Unit + Gap) - Gap;
             host.SyncSize();
+            SyncOpens(host);
             host.OrderNumber = _layout.OrderNumber(d.Id);
             shown.Add(host);
         }
@@ -77,6 +81,8 @@ public sealed class HomeView : ScrollViewer
         }
         _layout.SetHosts(shown);
     }
+
+    void SyncOpens(CardHost host) => host.Opens = !_shell.IsEditMode && _shell.IsTabVisible(host.Descriptor.Tab ?? host.CardId);
 
     static FrameworkElement Create(CardDescriptor d)
     {

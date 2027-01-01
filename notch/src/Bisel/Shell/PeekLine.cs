@@ -139,7 +139,7 @@ internal sealed class BatteryRing : RangeBase
     /// <summary>As tall as the pill's line allows without making it taller (the pill is 38 high).</summary>
     public const double Diameter = 24;
     readonly Grid _content = new();
-    readonly Arc _arc = new();
+    readonly RingArc _arc = new();
     readonly TextBlock _number = new()
     {
         FontSize = 9, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
@@ -176,12 +176,12 @@ internal sealed class BatteryRing : RangeBase
         _number.Text = level.ToString(System.Globalization.CultureInfo.InvariantCulture);
         AutomationProperties.SetName(this, g.Name);
         var key = g.Charging || level >= 20 ? "SuccessBrush" : level >= 10 ? "WarningBrush" : "DangerBrush";
-        _arc.SetResourceReference(Arc.BrushProperty, key);
+        _arc.SetResourceReference(RingArc.BrushProperty, key);
         var from = sweep ? 0 : _arc.Level;
-        _arc.BeginAnimation(Arc.LevelProperty, null);
+        _arc.BeginAnimation(RingArc.LevelProperty, null);
         _arc.Level = level;
         if (!Motion.Enabled || Motion.Instant || Math.Abs(from - level) < 0.5) return;
-        _arc.BeginAnimation(Arc.LevelProperty, new DoubleAnimation(from, level, TimeSpan.FromMilliseconds(sweep ? 400 : 250))
+        _arc.BeginAnimation(RingArc.LevelProperty, new DoubleAnimation(from, level, TimeSpan.FromMilliseconds(sweep ? 400 : 250))
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
     }
 
@@ -200,41 +200,42 @@ internal sealed class BatteryRing : RangeBase
         double IRangeValueProvider.SmallChange => 0;
         double IRangeValueProvider.LargeChange => 0;
     }
+}
 
-    sealed class Arc : FrameworkElement
+/// <summary>A ring and how much of it is there: an arc from the top, clockwise, over a faint track.</summary>
+internal sealed class RingArc : FrameworkElement
+{
+    public double Stroke { get; set; } = 2.5;
+    public static readonly DependencyProperty LevelProperty = DependencyProperty.Register(nameof(Level), typeof(double), typeof(RingArc),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty BrushProperty = DependencyProperty.Register(nameof(Brush), typeof(Brush), typeof(RingArc),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public double Level { get => (double)GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
+    public Brush? Brush { get => (Brush?)GetValue(BrushProperty); set => SetValue(BrushProperty, value); }
+
+    protected override void OnRender(DrawingContext dc)
     {
-        public double Stroke { get; set; } = 2.5;
-        public static readonly DependencyProperty LevelProperty = DependencyProperty.Register(nameof(Level), typeof(double), typeof(Arc),
-            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
-        public static readonly DependencyProperty BrushProperty = DependencyProperty.Register(nameof(Brush), typeof(Brush), typeof(Arc),
-            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-
-        public double Level { get => (double)GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
-        public Brush? Brush { get => (Brush?)GetValue(BrushProperty); set => SetValue(BrushProperty, value); }
-
-        protected override void OnRender(DrawingContext dc)
+        if (Brush is not { } brush) return;
+        var r = (Math.Min(ActualWidth, ActualHeight) - Stroke) / 2;
+        var c = new Point(ActualWidth / 2, ActualHeight / 2);
+        var track = brush.Clone();
+        track.Opacity = 0.25;
+        dc.DrawEllipse(null, new Pen(track, Stroke), c, r, r);
+        var v = Math.Clamp(Level, 0, 100);
+        if (v <= 0) return;
+        var pen = new Pen(brush, Stroke) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        if (v >= 100) { dc.DrawEllipse(null, pen, c, r, r); return; }
+        var angle = v / 100 * 2 * Math.PI;
+        var start = new Point(c.X, c.Y - r);
+        var end = new Point(c.X + r * Math.Sin(angle), c.Y - r * Math.Cos(angle));
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
         {
-            if (Brush is not { } brush) return;
-            var r = (Math.Min(ActualWidth, ActualHeight) - Stroke) / 2;
-            var c = new Point(ActualWidth / 2, ActualHeight / 2);
-            var track = brush.Clone();
-            track.Opacity = 0.25;
-            dc.DrawEllipse(null, new Pen(track, Stroke), c, r, r);
-            var v = Math.Clamp(Level, 0, 100);
-            if (v <= 0) return;
-            var pen = new Pen(brush, Stroke) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-            if (v >= 100) { dc.DrawEllipse(null, pen, c, r, r); return; }
-            var angle = v / 100 * 2 * Math.PI;
-            var start = new Point(c.X, c.Y - r);
-            var end = new Point(c.X + r * Math.Sin(angle), c.Y - r * Math.Cos(angle));
-            var g = new StreamGeometry();
-            using (var ctx = g.Open())
-            {
-                ctx.BeginFigure(start, false, false);
-                ctx.ArcTo(end, new Size(r, r), 0, v > 50, SweepDirection.Clockwise, true, false);
-            }
-            g.Freeze();
-            dc.DrawGeometry(null, pen, g);
+            ctx.BeginFigure(start, false, false);
+            ctx.ArcTo(end, new Size(r, r), 0, v > 50, SweepDirection.Clockwise, true, false);
         }
+        g.Freeze();
+        dc.DrawGeometry(null, pen, g);
     }
 }

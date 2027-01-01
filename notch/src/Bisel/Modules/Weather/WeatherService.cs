@@ -166,6 +166,7 @@ internal sealed class WeatherService
         _s.ConditionText = view.Condition;
         _s.DetailText = view.Detail;
         if (!_s.Days.SequenceEqual(view.Days)) _s.Days = view.Days;
+        if (!_s.Hours.SequenceEqual(view.Hours)) _s.Hours = view.Hours;
         var ago = WeatherFormat.Ago(_data!.FetchedUtc);
         _s.UpdatedText = _s.Stale ? L.T("weather.saved", ago) : L.T("weather.updated", ago);
         _s.Status = WeatherStatus.Ready;
