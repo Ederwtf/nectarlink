@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Bisel.Core;
 using Bisel.Interop;
 using Bisel.Theme;
@@ -47,6 +48,7 @@ public partial class NotchWindow
         {
             if (_material == value) return;
             (_material, _liquidFailed) = (value, null);
+            CalmLiquid();
             UpdateLiquid();
         }
     }
@@ -67,13 +69,15 @@ public partial class NotchWindow
     void InitLiquid()
     {
         ThemeManager.WindowsChanged += UpdateLiquid;
-        IsVisibleChanged += (_, _) => RunLiquid();
+        // The material is chosen before the window shows, when there is nothing to capture for yet: what it asks for starts now, once the window stands.
+        IsVisibleChanged += (_, _) => { if (IsVisible && _liquid is null) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, UpdateLiquid); else RunLiquid(); };
         GlassRelief.Changed += SyncLiquid;
         Closed += (_, _) =>
         {
             ThemeManager.WindowsChanged -= UpdateLiquid;
             GlassRelief.Changed -= SyncLiquid;
             _material = NotchMaterial.Black;
+            CalmLiquid();
             DropLiquid(closing: true);
         };
     }
@@ -104,6 +108,7 @@ public partial class NotchWindow
                 Log.Warn($"Liquid glass could not start (0x{ex.HResult:X8})");
                 _liquidFailed = reason = "failed";
                 DropLiquid(closing: false);
+                RetryLiquid();
             }
         }
         else RunLiquid();
@@ -154,8 +159,38 @@ public partial class NotchWindow
         _displayChanges++;
         if (_liquidFailed != "failed") return;
         _liquidFailed = null;
+        CalmLiquid();
         UpdateLiquid();
     }
+
+    /// <summary>How long after a failure the glass is tried again, and after the next ones. Right after signing in, or waking up, the graphics card or Windows'
+    /// capture may not be there yet. After the last one it stays off until something changes, so a PC that cannot do it is left alone.</summary>
+    internal static TimeSpan[] LiquidAgain = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(60)];
+    /// <summary>The failure is one that time may mend, and not Windows' or the user's no.</summary>
+    bool MayPass => _liquidFailed is "failed" or "exclusion";
+    DispatcherTimer? _liquidAgain;
+    int _liquidTries;
+    long _liquidUpAt;
+
+    void RetryLiquid()
+    {
+        _liquidAgain?.Stop();
+        // It was up for a good while: this is another failure, with all its tries. One that comes and goes uses them up.
+        if (_liquidUpAt > 0 && Environment.TickCount64 - _liquidUpAt > 60_000) (_liquidTries, _liquidUpAt) = (0, 0);
+        if (!MayPass || _liquidTries >= LiquidAgain.Length) return;
+        var wait = LiquidAgain[_liquidTries++];
+        Log.Info($"Liquid glass is tried again in {wait.TotalSeconds:0} s");
+        _liquidAgain = new DispatcherTimer(wait, DispatcherPriority.Background, (_, _) =>
+        {
+            _liquidAgain!.Stop();
+            if (!MayPass) return;
+            _liquidFailed = null;
+            UpdateLiquid();
+        }, Dispatcher);
+    }
+
+    /// <summary>It is asked for anew: the next failure has all its tries.</summary>
+    void CalmLiquid() { _liquidAgain?.Stop(); _liquidTries = 0; }
 
     /// <summary>Every window of the notch leaves the screen's captures first. Then the glass's window, under this one, and its thread.</summary>
     void StartLiquid()
@@ -183,8 +218,9 @@ public partial class NotchWindow
 
     void LiquidReported(bool up, string? code)
     {
-        if (code is not null) { _liquidFailed = code; UpdateLiquid(); return; }
+        if (code is not null) { _liquidFailed = code; UpdateLiquid(); RetryLiquid(); return; }
         if (_liquidUp == up) return;
+        if (up) _liquidUpAt = Environment.TickCount64;
         _liquidUp = up;
         _liquidHost!.Wanted = up;
         if (!up) _ink.Set(1); // at once: there is nothing under it

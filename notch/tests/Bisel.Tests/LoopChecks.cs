@@ -8,7 +8,7 @@ namespace Bisel.Tests;
 /// <summary>The running glass: its own thread and its own decisions, over a made-up display that counts what is asked of it.</summary>
 static unsafe class LoopChecks
 {
-    sealed class Desk : ILiquidSource
+    internal sealed class Desk : ILiquidSource
     {
         readonly Direct3D _d3d; readonly Action _arrived;
         ComPointer? _texture, _view;
@@ -57,7 +57,7 @@ static unsafe class LoopChecks
         public void Dispose() { _view?.Dispose(); _texture?.Dispose(); Interlocked.Increment(ref Closed); }
     }
 
-    sealed class Paper(Direct3D d3d) : ILiquidSink
+    internal sealed class Paper(Direct3D d3d) : ILiquidSink
     {
         public static int Cleared;
         public void Draw(LiquidFrame frame, Action<ComPointer> draw)

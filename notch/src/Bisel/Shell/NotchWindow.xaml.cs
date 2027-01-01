@@ -233,7 +233,7 @@ public partial class NotchWindow : Window
     internal double PillWidth => _pillTo;
     internal bool IsCloaked { get; private set; }
     /// <summary>Out of sight and without input, but still drawn.</summary>
-    internal void Cloak(bool on) { IsCloaked = on; Native.Cloak(_hwnd, on); _liquidHost?.Cloak(on); RunLiquid(); }
+    internal void Cloak(bool on) { IsCloaked = on; Native.Cloak(_hwnd, on); _liquidHost?.Cloak(on); if (!on && _liquid is null) UpdateLiquid(); else RunLiquid(); }
 
     /// <summary>Moves the window to the active display as the collapsed pill, without motion. <paramref name="keepPanel"/> leaves the panel
     /// in place but transparent, so it keeps its focus and state for the open that follows.</summary>
