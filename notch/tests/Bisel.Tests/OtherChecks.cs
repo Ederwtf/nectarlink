@@ -51,8 +51,18 @@ static partial class WindowChecks
     static void ClickThrough()
     {
         Expect.That((LiquidHost.ExStyle & (Native.WS_EX_TRANSPARENT | Native.WS_EX_LAYERED | Native.WS_EX_NOACTIVATE)) == (Native.WS_EX_TRANSPARENT | Native.WS_EX_LAYERED | Native.WS_EX_NOACTIVATE), "its style");
-        var under = new Window { Left = 100, Top = 100, Width = 300, Height = 200, WindowStyle = WindowStyle.None, ShowActivated = false, Title = "under" };
+        var under = new Window { Left = 100, Top = 100, Width = 300, Height = 200, WindowStyle = WindowStyle.None, ShowActivated = false, Topmost = true, Title = "under" };
         under.Show();
+        // What else is open can be over it, above all the terminal this runs in: then a click says nothing about the glass.
+        var below = new WindowInteropHelper(under).Handle;
+        var at = under.PointToScreen(new Point(under.ActualWidth / 2, under.ActualHeight / 2));
+        var point = (long)(int)at.Y << 32 | (uint)(int)at.X;
+        var first = WindowFromPoint(point);
+        if (first != below)
+        {
+            under.Close();
+            throw new SkipException($"another window is over the test's: {Name(first)}");
+        }
         var above = new Window { Left = 100, Top = 100, Width = 300, Height = 200, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = null, ShowActivated = false, Topmost = true };
         above.Show();
         try
@@ -60,14 +70,20 @@ static partial class WindowChecks
             using var host = new LiquidHost(new WindowInteropHelper(above).Handle) { Wanted = true };
             Expect.Same(LiquidHost.HTTRANSPARENT, SendMessageW(host.Hwnd, LiquidHost.WM_NCHITTEST, 0, (150 << 16) | 150), "what it says to a click");
             Expect.Same(LiquidHost.MA_NOACTIVATE, SendMessageW(host.Hwnd, LiquidHost.WM_MOUSEACTIVATE, 0, 0), "what it says to being activated");
-            var hit = WindowFromPoint(180L << 32 | 200);
-            if (hit != new WindowInteropHelper(under).Handle)
-            {
-                if (OnWine) throw new SkipException("Wine does not look through layered windows; it answers a click as it should");
-                Expect.That(false, "a click lands on the glass");
-            }
+            var hit = WindowFromPoint(point);
+            if (hit == below) return;
+            if (OnWine) throw new SkipException("Wine does not look through layered windows; it answers a click as it should");
+            Expect.That(hit != host.Hwnd, "a click lands on the glass");
+            Expect.That(hit != new WindowInteropHelper(above).Handle, "a click lands on the empty window over the glass");
+            throw new SkipException($"another window came over the test's: {Name(hit)}");
         }
         finally { above.Close(); under.Close(); }
+    }
+
+    static string Name(nint hwnd)
+    {
+        var name = new char[256];
+        return new string(name, 0, Math.Max(0, GetClassNameW(hwnd, name, name.Length)));
     }
 
     [Check("the notch's windows are left out of the display's capture")]
@@ -89,6 +105,7 @@ static partial class WindowChecks
 
     [LibraryImport("user32.dll")] private static partial nint SendMessageW(nint hwnd, uint msg, nint w, nint l);
     [LibraryImport("user32.dll")] private static partial nint WindowFromPoint(long point); // x in the low half, y in the high one
+    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)] private static partial int GetClassNameW(nint hwnd, [Out] char[] name, int max);
 }
 
 static class NectarChecks
