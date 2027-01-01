@@ -23,6 +23,7 @@ internal sealed class MediaProvider(EventBus bus)
 {
     const int Props = 1, Playback = 2, Timeline = 4, Sessions = 8, All = 15;
     const int ArtPixels = 440;
+    const int Disconnected = unchecked((int)0x80010108), NoServer = unchecked((int)0x800706BA); // RPC_E_DISCONNECTED, RPC_S_SERVER_UNAVAILABLE
 
     GlobalSystemMediaTransportControlsSessionManager? _mgr;
     readonly Dictionary<string, Tracked> _tracked = new(); // pump only
@@ -234,6 +235,12 @@ internal sealed class MediaProvider(EventBus bus)
                 }
             }
         }
+        catch (Exception ex) when (ex.HResult is Disconnected or NoServer)
+        {
+            // The player closed, or its session is from before it started anew. Usually Windows says so in a moment; if it does not, one more look.
+            Log.Info("A media session went away while it was read");
+            if (_tracked.TryGetValue(id, out var gone) && !gone.AskedAgain) { gone.AskedAgain = true; _ = Task.Delay(1500).ContinueWith(_ => Mark(Sessions | Props), TaskScheduler.Default); }
+        }
         catch (Exception ex) { Log.Warn("Media properties read failed", ex); }
 
         var key = img is null ? null : $"{img.Length}:{Convert.ToHexString(SHA1.HashData(img))}";
@@ -308,7 +315,7 @@ internal sealed class MediaProvider(EventBus bus)
         public GlobalSystemMediaTransportControlsSession Session { get; }
         public string Id { get; }
         public string Aumid { get; }
-        public bool Ytm; // pump only
+        public bool Ytm, AskedAgain; // pump only
         readonly TypedEventHandler<GlobalSystemMediaTransportControlsSession, MediaPropertiesChangedEventArgs> _props;
         readonly TypedEventHandler<GlobalSystemMediaTransportControlsSession, PlaybackInfoChangedEventArgs> _play;
         readonly TypedEventHandler<GlobalSystemMediaTransportControlsSession, TimelinePropertiesChangedEventArgs> _time;
