@@ -156,6 +156,11 @@ const TIMER_MOUSE_HOOK: usize = 1;
 const TIMER_CLICK: usize = 2;
 /// Looks at the middle button for a middle double-click's second press (#1157).
 const TIMER_MIDDLE_LOOK: usize = 3;
+/// Asks for the tray icon again. Right after signing in the taskbar may be
+/// there and not take icons yet.
+const TIMER_ADD_AGAIN: usize = 4;
+const ADD_AGAIN_MS: u32 = 2000;
+const ADD_TRIES: u32 = 15;
 /// How often the middle button is looked at while a middle-click waits: the
 /// shortest timer Windows runs.
 const MIDDLE_LOOK_MS: u32 = 10;
@@ -227,6 +232,8 @@ thread_local! {
     static ICON: Cell<HICON> = Cell::new(HICON::default());
     /// Whether the icon is currently registered in the notification area.
     static ICON_ADDED: Cell<bool> = const { Cell::new(false) };
+    /// How often it's still asked for again, while the taskbar doesn't take it.
+    static ADD_TRIES_LEFT: Cell<u32> = const { Cell::new(ADD_TRIES) };
     /// What the icon in `ICON` was drawn for, so a redraw that would draw
     /// the same pixels is skipped.
     static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
@@ -578,6 +585,11 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             LRESULT(0)
         }
         WM_TIMER => {
+            if wparam.0 == TIMER_ADD_AGAIN {
+                // SAFETY: a timer of our own window.
+                let _ = unsafe { KillTimer(Some(hwnd), TIMER_ADD_AGAIN) };
+                icon::sync_visibility(hwnd);
+            }
             if wparam.0 == TIMER_CLICK {
                 let actions = tray_clicks::Actions::current();
                 let outcome =

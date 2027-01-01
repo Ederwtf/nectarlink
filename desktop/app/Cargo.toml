@@ -123,6 +123,8 @@ windows = { workspace = true, features = [
     "Win32_System_Shutdown",
     "Win32_System_SystemInformation",
     "Win32_System_SystemServices",
+    # The task that opens the app at sign-in (`win/sign_in_task.rs`).
+    "Win32_System_TaskScheduler",
     "Win32_NetworkManagement_WiFi",
     "Win32_System_Threading",
     "Win32_System_Time",

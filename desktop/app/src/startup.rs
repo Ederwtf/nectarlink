@@ -54,7 +54,7 @@ fn wanted(choice: Option<bool>) -> bool {
     choice.unwrap_or_else(|| std::env::current_exe().is_ok_and(|exe| autostart::is_installed(&exe)))
 }
 
-/// Brings the `Run` entry in line with the setting, from now on.
+/// Brings what starts the app at sign-in in line with the setting, from now on.
 pub fn start(choice: Option<bool>) {
     MANAGED.store(true, Ordering::Relaxed);
     // With no choice made, Linux starts the app at login only in a way that
@@ -74,20 +74,35 @@ pub fn start(choice: Option<bool>) {
         TURNED_OFF_THERE.store(true, Ordering::Relaxed);
         return;
     }
-    if let Err(e) = write(wanted(choice)) {
-        tracing::warn!(error = %e, "can't change starting with Windows");
+    let bring_in_line = move || {
+        if let Err(e) = write(wanted(choice)) {
+            tracing::warn!(error = %e, "can't change starting with Windows");
+        }
+    };
+    // Task Scheduler may take its time, and it comes before any use of the
+    // switch. Settings shows what it finds turned off there, so it gets a
+    // moment before the window opens.
+    #[cfg(windows)]
+    {
+        let (done, wait) = std::sync::mpsc::channel();
+        crate::switch_worker::run(move || {
+            bring_in_line();
+            let _ = done.send(());
+        });
+        let _ = wait.recv_timeout(std::time::Duration::from_millis(300));
     }
+    #[cfg(not(windows))]
+    bring_in_line();
 }
 
-/// The user turned starting with Windows on or off. A registry or file
-/// write: keep it off the GUI thread. An error says why it couldn't.
+/// The user turned starting with Windows on or off. It writes to the system:
+/// keep it off the GUI thread. An error says why it couldn't.
 pub fn apply(on: bool) -> Result<(), String> {
-    write(on)?;
     #[cfg(windows)]
     if on && blocked() {
         autostart::allow_in_windows().map_err(|e| e.to_string())?;
     }
-    Ok(())
+    write(on)
 }
 
 /// Starts this copy with Windows, or stops doing so.
@@ -111,7 +126,7 @@ pub fn why_not(error: &str) -> String {
     crate::i18n::tr!("Prefs", "Couldn't change this. Your system didn't allow it.")
 }
 
-/// Removes the entry (when uninstalling).
+/// Removes what starts it (when uninstalling).
 pub fn remove() {
     if let Ok(exe) = std::env::current_exe()
         && let Err(e) = autostart::set(false, &exe)

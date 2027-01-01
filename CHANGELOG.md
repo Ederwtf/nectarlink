@@ -630,6 +630,9 @@ with **+**.
 - **Switching pages on the PC no longer stutters.** The new page is drawn in full before anything moves.
 - **On Windows 11, the PC app's window has one set of minimize, maximize and close buttons.** Windows drew its own under
   them, and they showed through the glass.
+- **NectarLink opens as soon as you sign in to Windows,** rather than after your other startup apps, which could take
+  minutes. It isn't in Task Manager's list of startup apps anymore: turn it off in **Settings › General**. If the
+  taskbar is still loading and doesn't take its icon, it tries again.
 - **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
   tells you if it's on another network or the PC's firewall is in the way, and tries again without a new
   scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow

@@ -515,6 +515,8 @@ $progressFile = Join-Path $work 'remove.progress'
 if ($FolderMatrix) {
     $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
     New-ItemProperty $run -Name Nectarlink -Value "`"$exe`" --minimized" -Force | Out-Null
+    $startTask = "Nectarlink Start $([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
+    Register-ScheduledTask $startTask -Action (New-ScheduledTaskAction $exe -Argument '--minimized') -Force | Out-Null
     $sendTo = Join-Path ([Environment]::GetFolderPath('SendTo')) 'NectarLink smoke.lnk'
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($sendTo)
     $shortcut.TargetPath = $exe
@@ -537,7 +539,8 @@ Check "it uninstalls after the update$(if ($left) { " (left: $($left -join ', ')
 Check 'removal finished without errors' ((Get-Content $progressFile) -contains 'done' -and
     -not (Select-String -Path $progressFile -Pattern '^error ' -Quiet) -and -not (Test-Path $uninstallKey))
 if ($FolderMatrix) {
-    Check 'startup and Send to entries are gone' (-not (Get-ItemProperty $run).Nectarlink -and -not (Test-Path $sendTo))
+    Check 'startup and Send to entries are gone' (-not (Get-ItemProperty $run).Nectarlink -and -not (Test-Path $sendTo) -and
+        -not (Get-ScheduledTask $startTask -ErrorAction SilentlyContinue))
 }
 if ($failed.Count) { throw "$($failed.Count) failed: $($failed -join '; ')" }
 Write-Host "PASS: $case"

@@ -30,13 +30,21 @@ pub(super) fn add_icon(hwnd: HWND) {
     // SAFETY: data is fully initialized for this window's icon.
     unsafe {
         if !Shell_NotifyIconW(NIM_ADD, &data).as_bool() {
-            tracing::warn!("can't add the tray icon");
             ICON_ADDED.with(|a| a.set(false));
+            let left = ADD_TRIES_LEFT.with(Cell::get);
+            if left == ADD_TRIES {
+                tracing::warn!("can't add the tray icon; trying again");
+            }
+            if left > 0 {
+                ADD_TRIES_LEFT.with(|t| t.set(left - 1));
+                SetTimer(Some(hwnd), TIMER_ADD_AGAIN, ADD_AGAIN_MS, None);
+            }
             return;
         }
         let _ = Shell_NotifyIconW(NIM_SETVERSION, &data);
     }
     ICON_ADDED.with(|a| a.set(true));
+    ADD_TRIES_LEFT.with(|t| t.set(ADD_TRIES));
 }
 
 pub(super) fn remove_icon(hwnd: HWND) {

@@ -59,6 +59,7 @@ pub mod share;
 pub mod share_target;
 pub mod shell;
 pub mod shortcut;
+mod sign_in_task;
 pub mod single_instance;
 pub mod smtc;
 pub mod sound;
