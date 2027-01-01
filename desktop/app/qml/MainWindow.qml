@@ -754,8 +754,11 @@ NativeWindow {
     // along the bottom moves it sideways.
     Flickable {
         id: shell
-        anchors.fill: parent
-        contentWidth: Math.max(width, window.minimumWidth)
+        // Not past the window's own edge (NativeWindow.clippedRight), which is
+        // on the right in every language.
+        width: parent.width - window.clippedRight
+        height: parent.height
+        contentWidth: Math.max(width, window.minimumWidth - window.clippedRight)
         contentHeight: Math.max(height, window.minimumHeight)
         readonly property bool overflows: contentWidth > width + 0.5 || contentHeight > height + 0.5
         // Dragging would fight the pages' own scrolling; the wheel and the bar
@@ -1143,6 +1146,8 @@ NativeWindow {
         window: window
         anchors.top: parent.top
         anchors.right: parent.right
+        // Mirrored, they're at the left.
+        anchors.rightMargin: LayoutMirroring.enabled ? 0 : window.clippedRight
     }
 
     // Pending offline sends (#1300): a small panel under the top bar's sync icon.

@@ -187,6 +187,22 @@ bool hideQtTitleBar(HWND hwnd)
     return bar != nullptr;
 }
 
+// Windows draws a window's frame under its client area, and with a backdrop
+// the app's own title bar is see-through: a second set of buttons showed beside
+// the app's. Windows draws them for a window with a system menu only, so it has
+// none; showSystemMenu() still opens it. Min, max, Snap and closing from the
+// taskbar don't need it.
+void dropSystemButtons(HWND hwnd)
+{
+    const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    if (!(style & WS_SYSMENU))
+        return;
+    GetSystemMenu(hwnd, FALSE); // the window gets its own copy, while it can
+    SetWindowLongPtrW(hwnd, GWL_STYLE, style & ~LONG_PTR(WS_SYSMENU));
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+}
+
 HWND hwndOf(const QWindow *window)
 {
     return reinterpret_cast<HWND>(window->winId());
@@ -1043,8 +1059,18 @@ bool NativeWindow::event(QEvent *event)
         applyFrame();
         apply_capture_exclusion(this);
         startHold();
+#ifdef _WIN32
+        measureClient();
+#endif
         return handled;
     }
+#ifdef _WIN32
+    if (event->type() == QEvent::Resize || event->type() == QEvent::Expose) {
+        const bool handled = QQuickWindow::event(event);
+        measureClient();
+        return handled;
+    }
+#endif
     if (event->type() == QEvent::PlatformSurface)
         dropHold();
     return QQuickWindow::event(event);
@@ -1083,6 +1109,7 @@ void NativeWindow::applyFrame()
     if (systemBackdropSupported()) {
         if (!hideQtTitleBar(hwnd))
             qWarning("NativeWindow: Qt's title bar window wasn't found, so it can't be hidden");
+        dropSystemButtons(hwnd);
         const int backdrop = !m_backdrop ? kBackdropNone
             : (m_acrylic ? kBackdropAcrylic : (m_micaAlt ? kBackdropMicaAlt : kBackdropMica));
         DwmSetWindowAttribute(hwnd, kSystemBackdropType, &backdrop, sizeof(backdrop));
@@ -1099,6 +1126,63 @@ void NativeWindow::applyFrame()
     setColor(frameColor());
 #endif
 }
+
+#ifdef _WIN32
+void NativeWindow::measureClient()
+{
+    if (!handle() || !systemBackdropSupported())
+        return;
+    const HWND hwnd = hwndOf(this);
+    const qreal dpr = devicePixelRatio();
+    RECT client {};
+    if (IsIconic(hwnd) || dpr <= 0.0 || !GetClientRect(hwnd, &client))
+        return;
+    const qreal clipped = width() - client.right / dpr;
+    // More than a frame's worth, or less than nothing: a resize on its way.
+    if (clipped < -1.0 || clipped > 16.0)
+        return;
+    const qreal now = qMax(0.0, clipped);
+    if (qAbs(now - m_clippedRight) < 0.01)
+        return;
+    m_clippedRight = now;
+    qInfo().noquote() << "window:" << now << "px of the scene are past its right edge, style"
+                      << QString::number(quint32(GetWindowLongPtrW(hwnd, GWL_STYLE)), 16);
+    emit clippedRightChanged();
+}
+
+// The window's own menu, as Windows shows it: Alt+Space, and a right-click on
+// the title bar. If Windows has none for a window without the style
+// dropSystemButtons() took, the window has it for as long as it takes to ask.
+void NativeWindow::showSystemMenu(int screenX, int screenY)
+{
+    const HWND hwnd = hwndOf(this);
+    HMENU menu = GetSystemMenu(hwnd, FALSE);
+    if (!menu) {
+        const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_SYSMENU);
+        menu = GetSystemMenu(hwnd, FALSE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+    }
+    if (!menu)
+        return;
+    const bool zoomed = IsZoomed(hwnd);
+    const bool resizable = minimumSize() != maximumSize();
+    const auto allow = [menu](UINT command, bool on) {
+        EnableMenuItem(menu, command, MF_BYCOMMAND | (on ? MF_ENABLED : MF_GRAYED));
+    };
+    allow(SC_RESTORE, zoomed);
+    allow(SC_MOVE, !zoomed);
+    allow(SC_SIZE, !zoomed && resizable);
+    allow(SC_MINIMIZE, true);
+    allow(SC_MAXIMIZE, !zoomed && resizable);
+    allow(SC_CLOSE, true);
+    SetMenuDefaultItem(menu, SC_CLOSE, FALSE);
+    const UINT side = GetSystemMetrics(SM_MENUDROPALIGNMENT) ? TPM_RIGHTALIGN : TPM_LEFTALIGN;
+    const int command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | side, screenX, screenY, 0, hwnd, nullptr);
+    if (command)
+        PostMessageW(hwnd, WM_SYSCOMMAND, WPARAM(command), 0);
+}
+#endif
 
 bool NativeWindow::itemContains(const QQuickItem *item, const QPointF &scenePoint) const
 {
@@ -1227,6 +1311,45 @@ bool NativeWindow::nativeEvent(const QByteArray &eventType, void *message, qintp
     case WM_NCLBUTTONDBLCLK:
         if (msg->wParam == HTMAXBUTTON) {
             setMaximizeState(true, true);
+            *result = 0;
+            return true;
+        }
+        break;
+    // Qt gave the window its frame back (its flags changed), or Windows started
+    // drawing frames anew. Queued: Qt goes on to change more.
+    case WM_STYLECHANGED:
+        if (msg->wParam != WPARAM(GWL_STYLE)
+            || !(reinterpret_cast<const STYLESTRUCT *>(msg->lParam)->styleNew & WS_SYSMENU))
+            break;
+        [[fallthrough]];
+    case WM_DWMCOMPOSITIONCHANGED:
+        if (systemBackdropSupported())
+            QMetaObject::invokeMethod(this, [this] { applyFrame(); }, Qt::QueuedConnection);
+        break;
+    // The press too: Windows would wait for the release itself, to show a menu
+    // this window has no style for.
+    case WM_NCRBUTTONDOWN:
+        if (msg->wParam == HTCAPTION && systemBackdropSupported()) {
+            *result = 0;
+            return true;
+        }
+        break;
+    case WM_NCRBUTTONUP:
+        if (msg->wParam == HTCAPTION && systemBackdropSupported()) {
+            showSystemMenu(GET_X_LPARAM(msg->lParam), GET_Y_LPARAM(msg->lParam));
+            *result = 0;
+            return true;
+        }
+        break;
+    case WM_SYSKEYDOWN:
+        // Bit 29: with Alt held.
+        if (msg->wParam == VK_SPACE && (msg->lParam & (1 << 29)) && systemBackdropSupported()) {
+            // The space itself is no command of the menu: it would only beep.
+            MSG typed {};
+            PeekMessageW(&typed, msg->hwnd, WM_SYSCHAR, WM_SYSCHAR, PM_REMOVE);
+            POINT at { 0, qRound(m_captionHeight * devicePixelRatio()) };
+            ClientToScreen(msg->hwnd, &at);
+            showSystemMenu(at.x, at.y);
             *result = 0;
             return true;
         }

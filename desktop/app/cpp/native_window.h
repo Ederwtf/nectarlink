@@ -45,6 +45,10 @@ class NativeWindow : public QQuickWindow
     Q_PROPERTY(QQuickItem *maximizeButton READ maximizeButton WRITE setMaximizeButton NOTIFY maximizeButtonChanged)
     Q_PROPERTY(bool maximizeHovered READ maximizeHovered NOTIFY maximizeStateChanged)
     Q_PROPERTY(bool maximizePressed READ maximizePressed NOTIFY maximizeStateChanged)
+    // How much of the scene, at its right end, is past the window's own edge.
+    // Qt 6.12 counts two pixels of frame on each side that aren't there, so on
+    // Windows 11 the scene is that much wider than the window. 0 elsewhere.
+    Q_PROPERTY(qreal clippedRight READ clippedRight NOTIFY clippedRightChanged)
     // Whether Windows can draw Mica/Acrylic behind the window (Windows 11,
     // build 22621 and later). Elsewhere the window must stay opaque.
     Q_PROPERTY(bool systemBackdropSupported READ systemBackdropSupported CONSTANT)
@@ -104,6 +108,7 @@ public:
     void setMaximizeButton(QQuickItem *item);
     bool maximizeHovered() const { return m_maximizeHovered; }
     bool maximizePressed() const { return m_maximizePressed; }
+    qreal clippedRight() const { return m_clippedRight; }
     static bool systemBackdropSupported();
     static bool hideFromScreenCaptureSupported();
 
@@ -136,6 +141,7 @@ signals:
     void captionHeightChanged();
     void maximizeButtonChanged();
     void maximizeStateChanged();
+    void clippedRightChanged();
     void windowVisibilityChanged();
     void closeRequested();
     void closeGuardChanged();
@@ -162,6 +168,10 @@ private:
     long hitTest(int screenX, int screenY) const;
     bool itemContains(const QQuickItem *item, const QPointF &scenePoint) const;
     void setMaximizeState(bool hovered, bool pressed);
+#ifdef _WIN32
+    void measureClient();
+    void showSystemMenu(int screenX, int screenY);
+#endif
 
     bool m_backdrop = true;
     bool m_acrylic = false;
@@ -174,6 +184,7 @@ private:
     QPointer<QQuickItem> m_maximizeButton;
     bool m_maximizeHovered = false;
     bool m_maximizePressed = false;
+    qreal m_clippedRight = 0;
     std::vector<QPointer<QQuickItem>> m_holes;
 
     void startHold();

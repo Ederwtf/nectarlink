@@ -628,6 +628,8 @@ with **+**.
 ### Fixed
 
 - **Switching pages on the PC no longer stutters.** The new page is drawn in full before anything moves.
+- **On Windows 11, the PC app's window has one set of minimize, maximize and close buttons.** Windows drew its own under
+  them, and they showed through the glass.
 - **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
   tells you if it's on another network or the PC's firewall is in the way, and tries again without a new
   scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow
