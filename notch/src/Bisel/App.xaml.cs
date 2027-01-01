@@ -216,7 +216,8 @@ public partial class App : Application
         catch (Exception ex) { Log.Error("Consumer service failed to start", ex); }
         if (_debugControl)
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => StartDebug(window, shell, shortcuts, tabs, sections, debugCommands, bootDisabled));
-        Log.Info($"Started in {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms");
+        var took = (DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+        Log.Info($"Started in {took:0} ms, {took - (Environment.TickCount64 - Program.Began):0} of them before its own code ran");
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]

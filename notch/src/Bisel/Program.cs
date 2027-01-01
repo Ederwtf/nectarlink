@@ -10,9 +10,13 @@ namespace Bisel;
 /// </summary>
 static class Program
 {
+    /// <summary>When Main began. What came before it is Windows and .NET loading.</summary>
+    internal static long Began { get; private set; }
+
     [STAThread]
     static int Main(string[] args)
     {
+        Began = Environment.TickCount64;
         if (args.Length > 0 && ModuleList.Verbs.TryGetValue(args[0], out var verb)) return verb(args[1..]);
         if (args.Length > 0 && args[0] == "debug") return DebugCli.Run(args[1..]); // the shell's own verb: the debug channel client
         var diag = DiagnosticOptions.Parse(args);
