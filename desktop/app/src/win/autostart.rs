@@ -42,7 +42,8 @@ pub fn command(exe: &Path) -> String {
 
 /// Starts this copy of the app at sign-in, or stops doing so. A task that is
 /// there already and opens this copy stays as it is, with what the user
-/// changed in it, and one they turned off stays off. Asks Task Scheduler:
+/// changed in it, and one they turned off stays off; only one as an earlier
+/// version made it is made anew. Asks Task Scheduler:
 /// keep it off the GUI thread.
 pub fn set(enabled: bool, exe: &Path) -> windows::core::Result<()> {
     if !enabled {
@@ -57,7 +58,7 @@ pub fn set(enabled: bool, exe: &Path) -> windows::core::Result<()> {
         return set_run_value(Some(exe));
     }
     if let Ok(Some(task)) = sign_in_task::find()
-        && (!task.enabled || task.opens(exe))
+        && (!task.enabled || (task.opens(exe) && !task.outdated))
     {
         TASK_OFF.store(!task.enabled, Ordering::Relaxed);
         return set_run_value(None);

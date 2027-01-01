@@ -26,17 +26,27 @@ use windows::{
 
 use super::{audio::ComGuard, unlock::current_user_sid};
 
-/// The task may come before the taskbar does; it gives it a moment.
-const DELAY: &str = "PT3S";
+/// Everything loads from the disk at once right after signing in. The app
+/// starts in the tray, so what the user looks at goes first.
+const DELAY: &str = "PT20S";
+/// What it was before: at the same second as Bisel, both took twice as long.
+const FORMER_DELAY: &str = "PT3S";
 
 /// This account's task, as Windows has it.
 pub struct Found {
     /// Off when somebody turned it off in Task Scheduler.
     pub enabled: bool,
+    /// As an earlier version of the app made it.
+    pub outdated: bool,
     program: String,
 }
 
 impl Found {
+    fn new(enabled: bool, definition: &str) -> Self {
+        let outdated = definition.contains(&format!("<Delay>{FORMER_DELAY}</Delay>"));
+        Self { enabled, outdated, program: program_in(definition) }
+    }
+
     /// Whether it opens this very copy.
     pub fn opens(&self, exe: &Path) -> bool {
         self.program.eq_ignore_ascii_case(&exe.to_string_lossy())
@@ -63,8 +73,7 @@ pub fn find() -> Result<Option<Found>> {
             Err(e) if is_missing(&e) => return Ok(None),
             Err(e) => return Err(e),
         };
-        let program = program_in(&String::from_utf16_lossy(&task.Xml()?));
-        Ok(Some(Found { enabled: task.Enabled()?.as_bool(), program }))
+        Ok(Some(Found::new(task.Enabled()?.as_bool(), &String::from_utf16_lossy(&task.Xml()?))))
     }
 }
 
@@ -191,9 +200,7 @@ mod tests {
 
     #[test]
     fn tells_this_copy_from_another() {
-        let opens = |definition: &str, exe: &str| {
-            Found { enabled: true, program: program_in(definition) }.opens(Path::new(exe))
-        };
+        let opens = |definition: &str, exe: &str| Found::new(true, definition).opens(Path::new(exe));
         let exe = r"D:\Ana & Eva's\<app>\nectarlink-desktop.exe";
         let ours = definition(Path::new(exe), "--minimized", SID);
         assert!(opens(&ours, exe));
@@ -203,5 +210,14 @@ mod tests {
         let back = ours.replace("\"D:", "&quot;D:").replace("exe\"", "exe&quot;").replace('\'', "&apos;");
         assert!(opens(&back, exe));
         assert!(!opens("<Task></Task>", exe));
+    }
+
+    #[test]
+    fn knows_a_task_of_an_earlier_version() {
+        let now = definition(Path::new(r"C:\nectarlink-desktop.exe"), "--minimized", SID);
+        assert!(!Found::new(true, &now).outdated);
+        assert!(Found::new(true, &now.replace(DELAY, FORMER_DELAY)).outdated);
+        // A delay the user chose is theirs.
+        assert!(!Found::new(true, &now.replace(DELAY, "PT1M")).outdated);
     }
 }
