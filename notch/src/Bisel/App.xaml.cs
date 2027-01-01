@@ -216,8 +216,10 @@ public partial class App : Application
         catch (Exception ex) { Log.Error("Consumer service failed to start", ex); }
         if (_debugControl)
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => StartDebug(window, shell, shortcuts, tabs, sections, debugCommands, bootDisabled));
-        var took = (DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
-        Log.Info($"Started in {took:0} ms, {took - (Environment.TickCount64 - Program.Began):0} of them before its own code ran");
+        // Far less processor time than time: it waited, for the disk or for whatever else starts with Windows.
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        var took = (DateTime.Now - me.StartTime).TotalMilliseconds;
+        Log.Info($"Started in {took:0} ms, {took - (Environment.TickCount64 - Program.Began):0} of them before its own code ran, with {me.TotalProcessorTime.TotalMilliseconds:0} ms of processor time");
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
