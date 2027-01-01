@@ -79,6 +79,7 @@ public partial class NotchWindow
             _material = NotchMaterial.Black;
             CalmLiquid();
             DropLiquid(closing: true);
+            _liquidLook?.Stop();
         };
     }
 
@@ -133,7 +134,7 @@ public partial class NotchWindow
     /// <summary>For the debug channel: with nothing moving behind the notch, two answers a while apart hold the same numbers.</summary>
     internal JsonObject GlassState(string? problem) => new()
     {
-        ["state"] = LiquidStatus.Current.State, ["pictures"] = _liquid?.Drawn ?? 0, ["looks"] = _liquid?.Compared ?? 0, ["eco"] = _look.Eco, ["shader"] = _liquid is null ? 0 : LiquidCode.Current.Version, ["problem"] = problem,
+        ["state"] = LiquidStatus.Current.State, ["pictures"] = _liquid?.Drawn ?? 0, ["looks"] = _liquid?.Compared ?? 0, ["eco"] = _look.Eco, ["shader"] = _liquid is null ? 0 : LiquidCode.Current.Version, ["problem"] = problem, ["ink"] = Math.Round(Body.Ink, 3),
     };
 
     /// <summary>The outline may have other corners now.</summary>
@@ -157,6 +158,7 @@ public partial class NotchWindow
     void LiquidDisplaysChanged()
     {
         _displayChanges++;
+        _liquidBlind = 0;
         if (_liquidFailed != "failed") return;
         _liquidFailed = null;
         CalmLiquid();
@@ -190,7 +192,54 @@ public partial class NotchWindow
     }
 
     /// <summary>It is asked for anew: the next failure has all its tries.</summary>
-    void CalmLiquid() { _liquidAgain?.Stop(); _liquidTries = 0; }
+    void CalmLiquid() { _liquidAgain?.Stop(); (_liquidTries, _liquidBlind) = (0, 0); }
+
+    /// <summary>How long after the glass came up it is looked at, and then again after each look. Right after signing in it once stayed black until the material was
+    /// chosen again, and nothing had reported an error. Three looks, then it is left alone.</summary>
+    internal static TimeSpan[] LiquidLooks = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(40)];
+    DispatcherTimer? _liquidLook;
+    /// <summary>The next look, how often the glass began again because it was blind, and how many looks the log has told of.</summary>
+    int _liquidLooks, _liquidBlind, _liquidSaid;
+
+    void LookLater()
+    {
+        _liquidLook?.Stop();
+        if (_liquidLooks >= LiquidLooks.Length) return;
+        _liquidLook = new DispatcherTimer(LiquidLooks[_liquidLooks++], DispatcherPriority.Background, (_, _) => { _liquidLook!.Stop(); LookAtLiquid(); }, Dispatcher);
+    }
+
+    /// <summary>Both layers are drawn once more, and the ink is where it belongs by now. Whether there is anything behind the glass, its own thread says.</summary>
+    void LookAtLiquid()
+    {
+        if (!_liquidUp || _liquid is not { } glass) return; // the next time it comes up begins anew
+        var ink = Math.Max(_ink.Value, Body.Ink);
+        if (IsClear && ink > 0.05)
+        {
+            Log.Warn($"Liquid glass was still covered by ink ({ink:0.00})");
+            _ink.Set(0);
+            Paint();
+        }
+        Body.DrawAgain();
+        glass.Look();
+    }
+
+    void LiquidSeen(LiquidSeen seen)
+    {
+        var fine = seen.Behind;
+        // Black behind the notch alone is most likely a black window or wallpaper: beginning again once is enough to know.
+        var again = !fine && _liquidBlind < (seen.Anywhere ? 1 : LiquidLooks.Length);
+        if (!fine || _liquidSaid++ < LiquidLooks.Length)
+        {
+            var what = $"Liquid glass looked at: {(fine ? "fine" : seen.Anywhere ? "black behind the notch" : "the whole display is black")}{(again ? ", so it begins again" : "")}; "
+                + $"{seen.Taken} pictures taken, {seen.Drawn} drawn, ink {Body.Ink:0.00}, {seen.Where}";
+            if (fine || seen.Anywhere) Log.Info(what); else Log.Warn(what);
+        }
+        if (!again) { LookLater(); return; }
+        // All of it: the window, the graphics device and the capture.
+        _liquidBlind++;
+        DropLiquid(closing: false);
+        UpdateLiquid();
+    }
 
     /// <summary>Every window of the notch leaves the screen's captures first. Then the glass's window, under this one, and its thread.</summary>
     void StartLiquid()
@@ -213,6 +262,7 @@ public partial class NotchWindow
         made = _liquid = MakeLiquid(_liquidHost.Hwnd, [_hwnd, _liquidHost.Hwnd], (up, code, turn) =>
             Dispatcher.BeginInvoke(() => { if (_liquid == made && (code is not null || !turn.IsCancellationRequested)) LiquidReported(up, code); }),
             (light, turn) => Dispatcher.BeginInvoke(() => { if (_liquid == made && !turn.IsCancellationRequested) LiquidToned(light); }));
+        made.Seen = (seen, turn) => Dispatcher.BeginInvoke(() => { if (_liquid == made && !turn.IsCancellationRequested) LiquidSeen(seen); });
         RunLiquid();
     }
 
@@ -228,6 +278,10 @@ public partial class NotchWindow
         Paint();
         LiquidStatus.Current.State = up ? "on" : "starting";
         Log.Info($"Liquid glass {(up ? "on" : "waits")}");
+        _liquidLook?.Stop();
+        if (!up) return;
+        _liquidLooks = _liquidBlind; // after beginning again the next look leaves it more time
+        LookLater();
     }
 
     /// <summary>Takes the glass and its window away; this window gets its former owner back first and wears the style's dark colors again.</summary>

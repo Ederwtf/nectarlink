@@ -3,6 +3,13 @@ using Bisel.Core;
 
 namespace Bisel.Theme.Liquid;
 
+/// <summary>What a look at the standing glass found (<see cref="LiquidGlass.Look"/>).</summary>
+/// <param name="Taken">Pictures of the display since this capture began.</param>
+/// <param name="Behind">There is some light behind the notch. False: black from edge to edge.</param>
+/// <param name="Anywhere">There is some light on the display.</param>
+/// <param name="Where">The window on the display, for the log.</param>
+internal sealed record LiquidSeen(int Taken, int Drawn, bool Behind, bool Anywhere, string Where);
+
 /// <summary>
 /// The running liquid glass: one thread that waits for a new picture of the display or a new shape of the notch, and draws then. It sleeps in between;
 /// there is no timer and no render loop. It also decides whether the glass is light or dark, from one yes or no of the graphics card. The thread owns everything of Direct3D and the capture, so a slow graphics driver never holds up the notch.
@@ -36,7 +43,7 @@ internal sealed class LiquidGlass : IDisposable
     CancellationTokenSource _turn = new();
     /// <summary>The turn the glass's thread works on. Only that thread uses it.</summary>
     CancellationTokenSource? _mine;
-    volatile bool _quit;
+    volatile bool _quit, _look;
 
     /// <summary>Opens the display's picture. Checks put a made-up display or a failure here, so none of them captures the screen. The token is the turn's: no
     /// capture may start once it is cancelled.</summary>
@@ -57,6 +64,10 @@ internal sealed class LiquidGlass : IDisposable
     internal static int SureMs = 1000;
     /// <summary>The glass asks at most this often whether it should be light or dark, so nothing behind it can make it flicker. After the last change it asks once more.</summary>
     internal static int ToneMs = 400;
+    /// <summary>Darker than this on average is black from edge to edge: one lit point among those the graphics card looks at is more.</summary>
+    const float Black = 0.0005f;
+    /// <summary>Called on the glass's thread after a <see cref="Look"/>. It counts only while its token is not cancelled.</summary>
+    internal Action<LiquidSeen, CancellationToken>? Seen;
     /// <summary>The window holds a picture of the display now (for checks).</summary>
     internal volatile bool Holds;
 
@@ -107,6 +118,10 @@ internal sealed class LiquidGlass : IDisposable
         over.Cancel();
         _wake.Set();
     }
+
+    /// <summary>Looks once at what the glass is made from and draws it again. Windows can start a capture that gives black pictures and no error, and only the
+    /// pictures tell. Again the graphics card says yes or no, and no color comes back. Without a picture up nothing happens.</summary>
+    public void Look() { _look = true; _wake.Set(); }
 
     void Recoded() => _wake.Set();
 
@@ -167,7 +182,7 @@ internal sealed class LiquidGlass : IDisposable
         // When the glass last was seen to show what is behind it, and the pictures since then without a change there.
         long sure = 0;
         long shaped = 0; // when the last shape came
-        var quiet = 0;
+        int quiet = 0, pictures = 0;
         // Light or dark glass (null: not decided in this turn), whether that may be out of date, where and when it was asked, and what the notch was told.
         bool? light = null, told = null;
         var unsure = true;
@@ -182,6 +197,7 @@ internal sealed class LiquidGlass : IDisposable
             capture?.Dispose();
             (capture, drawn, up) = (null, null, false);
             (light, told, unsure) = (null, null, true);
+            (pictures, _look) = (0, false);
             sink.Clear();
             Holds = false;
         }
@@ -234,7 +250,9 @@ internal sealed class LiquidGlass : IDisposable
                     {
                         taken = now;
                         // A picture is always taken, so the next shape is drawn from the newest one, but only looked at when something under this shape may have changed.
-                        if (!capture.Take()) { }
+                        var took = capture.Take();
+                        if (took) pictures++;
+                        if (!took) { }
                         else if (moved) unsure = true;
                         else
                         {
@@ -262,12 +280,23 @@ internal sealed class LiquidGlass : IDisposable
                     var left = (int)Math.Max(ToneMs - (now - asked), MovingMs - (now - shaped));
                     if (left <= 0) ask = true; else Within(left);
                 }
-                if (!(moved || changed || ask || Turning())) continue;
+                var looks = _look && drawn is not null;
+                if (!(moved || changed || ask || looks || Turning())) continue;
                 if (capture.View is not { } view) // nothing was drawn yet, so this is still the move to the first shape
                 {
                     if (now >= due) throw new TimeoutException("No picture of the display came");
                     Within((int)(due - now));
                     continue;
+                }
+                if (looks)
+                {
+                    _look = false;
+                    // No answer in time says nothing against the picture.
+                    bool Lit(LiquidFrame f) => renderer.IsBright(f, Black, view, capture.Width, capture.Height, capture.White) ?? true;
+                    var whole = new Rect(0, 0, capture.Width, capture.Height);
+                    var behind = Lit(frame);
+                    Seen?.Invoke(new(pictures, Volatile.Read(ref Drawn), behind, behind || Lit(frame with { Left = 0, Top = 0, Width = capture.Width, Height = capture.Height, Judged = whole }),
+                        $"{frame.Width}x{frame.Height} at {frame.Left},{frame.Top} of {capture.Width}x{capture.Height}{(capture.White > 0 ? $", HDR {capture.White:0.##}" : "")}"), turn.Token);
                 }
                 if (ask && !frame.Look.Adapts) // always dark: nothing to look at
                 {
@@ -296,7 +325,7 @@ internal sealed class LiquidGlass : IDisposable
                     if (Turning()) Within(FrameMs);
                 }
                 if (light is { } now_ && told != now_ && shade >= 0.5f == now_) { told = now_; _toned(now_, turn.Token); }
-                if (!(moved || changed || turning || drawn is null)) continue;
+                if (!(moved || changed || turning || looks || drawn is null)) continue;
                 Holds = true;
                 sink.Draw(frame, target => renderer.Draw(frame, frame.Look, view, capture.Width, capture.Height, capture.White, shade, target));
                 (drawn, sure) = (frame, now);

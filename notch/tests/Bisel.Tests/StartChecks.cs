@@ -49,6 +49,58 @@ static class StartChecks
         finally { NotchWindow.LiquidAgain = again; }
     }
 
+    [Check("glass that came up black begins again by itself, and not for ever")]
+    static void Blind()
+    {
+        var looks = NotchWindow.LiquidLooks;
+        NotchWindow.LiquidLooks = [TimeSpan.FromMilliseconds(60), TimeSpan.FromMilliseconds(60), TimeSpan.FromMilliseconds(60)];
+        static uint[] Night(int _) => LoopChecks.Desk.Filled(0xFF000000);
+        try
+        {
+            // The first capture gives black pictures, the next one real ones.
+            Opens(2, n => n == 1 ? Night(n) : LoopChecks.Desk.Filled(0xFF336699), "one blind capture");
+            // A display that is black, or asleep: every try, and then it is left alone.
+            Opens(4, Night, "a black display");
+            // Black behind the notch alone: a window or a wallpaper.
+            Opens(2, _ => { var p = LoopChecks.Desk.Filled(0xFF336699); Array.Clear(p, 0, Scenes.W * 200); return p; }, "a black window behind it");
+            // And one that is as it should be.
+            Opens(1, _ => LoopChecks.Desk.Filled(0xFF336699), "a display");
+        }
+        finally { (NotchWindow.LiquidLooks, LoopChecks.Desk.First) = (looks, null); }
+
+        static void Opens(int times, Func<int, uint[]> first, string what) => With(opens: 0, window =>
+        {
+            LoopChecks.Desk.First = first;
+            window.Show();
+            window.Reposition();
+            Wait(() => LoopChecks.Desk.Opened == times && LiquidStatus.Current.State == "on", $"{what}: the glass");
+            var until = Environment.TickCount64 + 900;
+            Wait(() => Environment.TickCount64 > until, "a while");
+            Expect.Same(times, LoopChecks.Desk.Opened, $"{what}: captures");
+            Expect.Same("on", LiquidStatus.Current.State, what);
+            Expect.That(window.Body.Ink < 0.01, $"{what}: ink {window.Body.Ink:0.00} over the glass");
+        });
+    }
+
+    [Check("ink that stayed over the glass goes")]
+    static void Covered()
+    {
+        var looks = NotchWindow.LiquidLooks;
+        NotchWindow.LiquidLooks = [TimeSpan.FromMilliseconds(1500)];
+        try
+        {
+            With(opens: 0, window =>
+            {
+                window.Show();
+                window.Reposition();
+                Wait(() => LiquidStatus.Current.State == "on" && window.Body.Ink < 0.01, "the glass");
+                window.Body.Show(window.Body.Contour, null, 0, 1, 0); // black again, and nobody knows
+                Wait(() => window.Body.Ink < 0.01, "the glass without its ink");
+            });
+        }
+        finally { NotchWindow.LiquidLooks = looks; }
+    }
+
     static volatile int _asked;
 
     /// <param name="opens">How many captures fail before one works.</param>

@@ -46,6 +46,9 @@ internal sealed class NotchBody : FrameworkElement
         Draw(false);
     }
 
+    /// <summary>The same once more, in case the display holds an older one.</summary>
+    public void DrawAgain() => Draw(true);
+
     void Draw(bool anyway)
     {
         var now = (_contour, _drop, _join, _ink, _rim);

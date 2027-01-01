@@ -12,13 +12,15 @@ static unsafe class LoopChecks
     {
         readonly Direct3D _d3d; readonly Action _arrived;
         ComPointer? _texture, _view;
-        volatile uint[] _pixels = Filled(0xFF336699);
+        volatile uint[] _pixels;
+        /// <summary>What the display shows when the capture begins, by how many there were.</summary>
+        public static Func<int, uint[]>? First;
         volatile bool _news = true;
         public static Desk? Now; public static int Opened, Closed;
         public volatile int Taken;
 
-        public Desk(Direct3D d3d, LiquidDisplay display, Action arrived) { (_d3d, Display, _arrived) = (d3d, display, arrived); Now = this; Interlocked.Increment(ref Opened); arrived(); }
-        static uint[] Filled(uint c) { var p = new uint[Scenes.W * Scenes.H]; Array.Fill(p, c); return p; }
+        public Desk(Direct3D d3d, LiquidDisplay display, Action arrived) { (_d3d, Display, _arrived) = (d3d, display, arrived); Now = this; var count = Interlocked.Increment(ref Opened); _pixels = First?.Invoke(count) ?? Filled(0xFF336699); arrived(); }
+        public static uint[] Filled(uint c) { var p = new uint[Scenes.W * Scenes.H]; Array.Fill(p, c); return p; }
 
         public LiquidDisplay Display { get; }
         public int Width => Scenes.W;

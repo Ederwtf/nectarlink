@@ -167,10 +167,13 @@ public partial class NotchWindow
 
     // ---------- ink and glass ----------
 
+    /// <summary>The glass shows, not the ink.</summary>
+    bool IsClear => _liquidUp && (_material == NotchMaterial.Glass || (_material == NotchMaterial.Melt && _open));
+
     /// <summary>Black turns into glass once there is a picture under it, and back to black on the way to the screen's edge.</summary>
     void UpdateInk()
     {
-        var clear = _liquidUp && (_material == NotchMaterial.Glass || (_material == NotchMaterial.Melt && _open));
+        var clear = IsClear;
         var to = clear ? 0.0 : 1.0;
         if (_ink.Goal == to) return;
         if (!Motion.Enabled || Motion.Instant) { _ink.Set(to); Paint(); return; }
