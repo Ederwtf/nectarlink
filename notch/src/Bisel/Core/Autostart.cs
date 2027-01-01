@@ -71,7 +71,7 @@ public static class Autostart
     internal static string TaskName(string sid) => $"{Name}-{sid}";
 
     /// <summary>The task: for this user only, with no more rights than they have, also on battery, for as long as it likes. A task has a low priority unless it says
-    /// so, and 5 is that of a program opened by hand.</summary>
+    /// so, and only 4 is that of a program opened by hand: with 5, Windows takes its memory away first.</summary>
     internal static string Definition(string exe, string sid)
     {
         XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
@@ -81,7 +81,7 @@ public static class Autostart
             E("Triggers", E("LogonTrigger", E("Enabled", "true"), E("UserId", sid), E("Delay", Delay))),
             E("Principals", E("Principal", new XAttribute("id", "Author"), E("UserId", sid), E("LogonType", "InteractiveToken"), E("RunLevel", "LeastPrivilege"))),
             E("Settings", E("MultipleInstancesPolicy", "IgnoreNew"), E("DisallowStartIfOnBatteries", "false"), E("StopIfGoingOnBatteries", "false"),
-                E("ExecutionTimeLimit", "PT0S"), E("Priority", "5")),
+                E("ExecutionTimeLimit", "PT0S"), E("Priority", "4")),
             E("Actions", new XAttribute("Context", "Author"), E("Exec", E("Command", $"\"{exe}\""), E("WorkingDirectory", Path.GetDirectoryName(exe)!))));
     }
 

@@ -138,8 +138,9 @@ fn access(sid: &str) -> String {
 }
 
 /// With no more rights than the account's programs have, on battery too, and
-/// for as long as it runs. Unless it says so a task runs at a low priority;
-/// 5 is that of a program opened by hand.
+/// for as long as it runs. Unless it says so a task runs at a low priority.
+/// Only 4 is that of a program opened by hand: with 5, Windows takes its
+/// memory away first.
 fn definition(exe: &Path, arguments: &str, sid: &str) -> String {
     let escape = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let (exe, arguments) = (escape(&exe.to_string_lossy()), escape(arguments));
@@ -160,7 +161,7 @@ fn definition(exe: &Path, arguments: &str, sid: &str) -> String {
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>5</Priority>
+    <Priority>4</Priority>
   </Settings>
   <Actions Context="Author">
     <Exec><Command>"{exe}"</Command><Arguments>{arguments}</Arguments></Exec>
@@ -185,6 +186,7 @@ mod tests {
         assert!(xml.contains(&format!("<LogonTrigger><Enabled>true</Enabled><UserId>{SID}</UserId>")));
         assert!(xml.contains(&format!("<Principal id=\"Author\"><UserId>{SID}</UserId>")));
         assert!(xml.contains("<RunLevel>LeastPrivilege</RunLevel>"));
+        assert!(xml.contains("<Priority>4</Priority>"));
     }
 
     #[test]

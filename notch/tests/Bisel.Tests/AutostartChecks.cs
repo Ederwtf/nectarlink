@@ -19,7 +19,7 @@ static class AutostartChecks
         Expect.Same(sid, Of("Triggers", "LogonTrigger", "UserId"), "whose signing in");
         Expect.Same(sid, Of("Principals", "Principal", "UserId"), "who runs it");
         Expect.Same("LeastPrivilege", Of("Principals", "Principal", "RunLevel"), "rights");
-        foreach (var (name, value) in new[] { ("DisallowStartIfOnBatteries", "false"), ("StopIfGoingOnBatteries", "false"), ("ExecutionTimeLimit", "PT0S"), ("Priority", "5") })
+        foreach (var (name, value) in new[] { ("DisallowStartIfOnBatteries", "false"), ("StopIfGoingOnBatteries", "false"), ("ExecutionTimeLimit", "PT0S"), ("Priority", "4") })
             Expect.Same(value, Of("Settings", name), name);
     }
 
