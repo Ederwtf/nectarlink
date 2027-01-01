@@ -158,6 +158,14 @@ static class Scenes
     }
 
     public static readonly Contour Panel = new(new Rect(30, 0, 720, 380), 36, 14);
+    /// <summary>The notch on its way from the pill (0) to the panel (1).</summary>
+    public static Contour Opening(double t)
+    {
+        double At(double from, double to) => from + (to - from) * t;
+        var width = At(PillBox.Width, Panel.Box.Width);
+        return new(new Rect((W - width) / 2, 0, width, At(PillBox.Height, Panel.Box.Height)), At(14, 36), At(7, 14));
+    }
+
     /// <summary>Where Home puts NectarLink's card.</summary>
     public static readonly Rect Card = new(514, 58, 224, 148);
 

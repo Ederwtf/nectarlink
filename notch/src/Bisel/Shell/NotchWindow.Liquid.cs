@@ -311,7 +311,9 @@ public partial class NotchWindow
         // The scene is a list of primitives: the notch, the drop beside it, and the cards that ask to stand out.
         var pieces = new List<LiquidShape>(4) { LiquidOptics.Shape(Body.Contour, scale, look) };
         if (Body.Drip is { } d) pieces.Add(LiquidOptics.Shape(d, scale, look, Body.DripJoin));
-        if (_open || _tall.Value > 0) foreach (var (box, radius, raised) in GlassRelief.In(Root)) pieces.Add(LiquidOptics.Card(box, radius, raised * Clamp01(PanelLayer.Opacity), scale, look));
+        // A card comes and goes with the panel it is on. Until that shows, the panel is laid out at its full size already, past the notch's outline.
+        var shows = _open || _tall.Value > 0 ? Clamp01(PanelLayer.Opacity) : 0;
+        if (shows > 0) foreach (var (box, radius, raised) in GlassRelief.In(Root)) if (raised * shows > LiquidOptics.Flat) pieces.Add(LiquidOptics.Card(box, radius, raised * shows, scale, look));
         // Where the surface will rest, so opening asks about the whole panel at once; a tucked pill still counts as a pill.
         var rest = SettledFrame(_open);
         rest.Height = Math.Max(rest.Height, PillH);

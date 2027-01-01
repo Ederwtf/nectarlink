@@ -151,13 +151,16 @@ internal static class LiquidOptics
         return new(box, radius * scale, depth * scale, rim * scale, Strength(room, look.Ior) * look.Refraction * scale, contour.Power, contour.Ear * scale) { Join = join * scale };
     }
 
+    /// <summary>Raised by less than this, a card does not show.</summary>
+    public const double Flat = 1 / 512.0;
+
     /// <summary>A card on the panel, in DIPs of the window: a small lens of its own along its edge, in the same sheet of glass.</summary>
-    /// <param name="raised">How far it stands out, 0 to 1.</param>
+    /// <param name="raised">How far it stands out, 0 to 1. Flat is still a card: with a 0 the shader would take it for one more piece of the sheet.</param>
     public static LiquidShape Card(Rect box, double radius, double raised, double scale, LiquidLook look)
     {
         var depth = Math.Max(0.5, Math.Min(10, Math.Min(box.Width, box.Height) / 2));
         box.Scale(scale, scale);
-        return new(box, radius * scale, depth * scale, 1, Strength(depth, look.Ior) * look.Refraction * scale) { Raised = Math.Clamp(raised, 0, 1) };
+        return new(box, radius * scale, depth * scale, 1, Strength(depth, look.Ior) * look.Refraction * scale) { Raised = Math.Clamp(raised, Flat, 1) };
     }
 
     /// <summary>The tangent of the light's turn at the outline: with the strength of a lens it gives the longest way the edge looks.</summary>

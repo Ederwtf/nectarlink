@@ -36,6 +36,23 @@ static unsafe class ShaderChecks
         }
     }
 
+    [Check("while the notch opens and closes, a card draws nothing outside it")]
+    static void CardInside()
+    {
+        using var g = new Glass();
+        g.Show(Scenes.W, Scenes.H, Scenes.Desk);
+        foreach (var at in new[] { 0, 0.1, 0.25, 0.5, 0.75, 0.9, 1 })
+        {
+            // The card has its place from the first frame on, and rises with the panel's content, which comes last.
+            var shape = LiquidOptics.Shape(Scenes.Opening(at), 1, Look);
+            var (alone, both) = (g.Draw(Scenes.Frame(Look, 1, shape)), g.Draw(Scenes.Frame(Look, 1, shape, LiquidOptics.Card(Scenes.Card, 24, Math.Clamp((at - 0.55) / 0.4, 0, 1), 1, Look))));
+            both.Save($"opening-{at:0.00}", Scenes.Desk);
+            for (var y = 0; y < Scenes.H; y++)
+                for (var x = 0; x < Scenes.W; x++)
+                    Expect.Near(alone[x, y].Alpha, both[x, y].Alpha, 0.001, $"open by {at}: a card at {x},{y}");
+        }
+    }
+
     [Check("white text on dark glass and dark text on light glass read 4.5:1 over anything")]
     static void Readable()
     {
